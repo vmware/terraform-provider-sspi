@@ -6,14 +6,7 @@ Please familiarize yourself with the [Code of Conduct](CODE_OF_CONDUCT.md) befor
 
 Please read our [Developer Certificate of Origin](https://cla.vmware.com/dco). All contributions to this repository must be signed as described on that page. Your signature certifies that you wrote the patch or have the right to pass it on as an open-source patch.
 
-## Getting Started
-
-1. Ensure you have Go 1.26.11+ installed.
-2. Clone the repository.
-3. Run `make build` to compile the provider binary.
-4. Run `make fmt` and `make docs-lint-fix` before opening a pull request.
-5. Run `golangci-lint run` to verify linter compliance.
-6. Run `make test-unit` to run the unit test suite.
+Requirements for building the provider are in the [README](README.md#requirements). Build and local install steps are in [BUILDING.md](BUILDING.md).
 
 ## Contribution Flow
 
