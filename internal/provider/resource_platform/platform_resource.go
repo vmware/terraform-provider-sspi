@@ -765,7 +765,7 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	tflog.Debug(ctx, "Waiting for SSP Platform deployment workflow to complete", map[string]interface{}{"id": data.ID.ValueString(), "precheck_only": precheckOnly})
+	tflog.Debug(ctx, "Waiting for SSP Platform deployment workflow to complete", map[string]any{"id": data.ID.ValueString(), "precheck_only": precheckOnly})
 	var result *api_client.WorkflowResult
 	if precheckOnly {
 		result, err = r.waitForPrecheck(ctx, data.ID.ValueString())
@@ -803,7 +803,7 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	tflog.Trace(ctx, "Created SSP Platform instance", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Trace(ctx, "Created SSP Platform instance", map[string]any{"id": data.ID.ValueString()})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -831,7 +831,7 @@ func (r *PlatformResource) Read(ctx context.Context, req resource.ReadRequest, r
 // error) if the platform no longer exists (HTTP 404), so callers can decide
 // whether that means "drop it from state" (Read) or "unexpected" (Create/Update).
 func (r *PlatformResource) readPlatform(ctx context.Context, platformID string, data *PlatformResourceModel, diags *diag.Diagnostics) bool {
-	tflog.Debug(ctx, "Reading SSP Platform instance", map[string]interface{}{"id": platformID})
+	tflog.Debug(ctx, "Reading SSP Platform instance", map[string]any{"id": platformID})
 
 	readResp, err := r.client.GetPlatformConfigWithResponse(ctx, platformID)
 	if err != nil {
@@ -975,7 +975,7 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
-	tflog.Debug(ctx, "Updating SSP Platform instance", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Updating SSP Platform instance", map[string]any{"id": data.ID.ValueString()})
 
 	platformLcmMu.Lock()
 	defer platformLcmMu.Unlock()
@@ -1037,7 +1037,7 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
-	tflog.Debug(ctx, "Waiting for SSP Platform update workflow to complete", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Waiting for SSP Platform update workflow to complete", map[string]any{"id": data.ID.ValueString()})
 	var result *api_client.WorkflowResult
 	if precheckOnly {
 		result, err = r.waitForPrecheck(ctx, data.ID.ValueString())
@@ -1082,7 +1082,7 @@ func (r *PlatformResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSP Platform instance", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSP Platform instance", map[string]any{"id": data.ID.ValueString()})
 
 	platformLcmMu.Lock()
 	defer platformLcmMu.Unlock()

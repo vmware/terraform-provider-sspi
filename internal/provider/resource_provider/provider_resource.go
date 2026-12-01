@@ -203,7 +203,7 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	tflog.Trace(ctx, "Created SSPI Provider", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Trace(ctx, "Created SSPI Provider", map[string]any{"id": data.ID.ValueString()})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -231,7 +231,7 @@ func (r *ProviderResource) Read(ctx context.Context, req resource.ReadRequest, r
 // error) if the provider no longer exists (HTTP 404), so callers can decide
 // whether that means "drop it from state" (Read) or "unexpected" (Create/Update).
 func (r *ProviderResource) readProvider(ctx context.Context, id string, data *ProviderResourceModel, diags *diag.Diagnostics) bool {
-	tflog.Debug(ctx, "Reading SSPI Provider", map[string]interface{}{"id": id})
+	tflog.Debug(ctx, "Reading SSPI Provider", map[string]any{"id": id})
 
 	readResp, err := r.client.GetVsphereProviderWithResponse(ctx, id)
 	if err != nil {
@@ -323,7 +323,7 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 		UnderscoreRevision: currentResp.JSON200.UnderscoreRevision,
 	}
 
-	tflog.Debug(ctx, "Updating SSPI Provider", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Updating SSPI Provider", map[string]any{"id": data.ID.ValueString()})
 
 	updateResp, err := r.client.UpdateVsphereProviderWithResponse(ctx, data.ID.ValueString(), updateReq)
 	if err != nil {
@@ -431,7 +431,7 @@ func (r *ProviderResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSPI Provider", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSPI Provider", map[string]any{"id": data.ID.ValueString()})
 
 	deleteResp, err := r.client.DeleteVsphereProviderWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

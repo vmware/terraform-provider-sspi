@@ -120,7 +120,7 @@ func (d *VsphereProviderDataSource) Read(ctx context.Context, req datasource.Rea
 		return
 	}
 
-	tflog.Debug(ctx, "Reading SSPI vSphere Provider Data Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI vSphere Provider Data Source", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := d.client.GetVsphereProviderWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

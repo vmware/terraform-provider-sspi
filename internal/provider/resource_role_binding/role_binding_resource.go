@@ -158,7 +158,7 @@ func (r *RoleBindingResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	tflog.Debug(ctx, "Creating SSPI Role Binding", map[string]interface{}{"entity_name": data.EntityName.ValueString()})
+	tflog.Debug(ctx, "Creating SSPI Role Binding", map[string]any{"entity_name": data.EntityName.ValueString()})
 
 	userType := iam_client.UserType(data.UserType.ValueString())
 	createResp, err := r.client.BindRolesToEntityWithResponse(ctx, iam_client.RoleBinding{
@@ -193,7 +193,7 @@ func (r *RoleBindingResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	tflog.Debug(ctx, "Reading SSPI Role Binding", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI Role Binding", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := r.client.GetRoleBindingWithResponse(ctx, data.ID.ValueString())
 	if err != nil {
@@ -242,7 +242,7 @@ func (r *RoleBindingResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	id := state.ID.ValueString()
-	tflog.Debug(ctx, "Updating SSPI Role Binding", map[string]interface{}{"id": id})
+	tflog.Debug(ctx, "Updating SSPI Role Binding", map[string]any{"id": id})
 
 	// The PUT is rejected without the current _revision (428), or with a stale one (412).
 	currentResp, err := r.client.GetRoleBindingWithResponse(ctx, id)
@@ -284,7 +284,7 @@ func (r *RoleBindingResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSPI Role Binding", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSPI Role Binding", map[string]any{"id": data.ID.ValueString()})
 
 	deleteResp, err := r.client.DeleteRolesToEntityWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

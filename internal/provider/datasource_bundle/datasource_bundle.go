@@ -94,7 +94,7 @@ func (d *BundleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 
-	tflog.Debug(ctx, "Reading SSPI Bundle Data Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI Bundle Data Source", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := d.client.GetBundleWithResponse(ctx, data.ID.ValueString())
 	if err != nil {
