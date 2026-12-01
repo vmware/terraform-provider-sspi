@@ -1,181 +1,81 @@
-# Terraform Provider for VMware SSPI (Security Services Platform Installer)
+# Terraform Provider for VMware Security Services Platform Installer
 
-This is the official Terraform provider for the **VMware Security Services Platform Installer (SSPI)**
-(`terraform-provider-sspi`) — the Day-0/Day-1 bootstrap and lifecycle-management appliance for
-[VMware Security Services Platform (SSP)](https://github.com/vmware/terraform-provider-ssp).
+[![Latest Release](https://img.shields.io/github/v/tag/vmware/terraform-provider-sspi?label=latest%20release&style=for-the-badge)](https://github.com/vmware/terraform-provider-sspi/releases/latest)
 
-This provider (`provider "sspi"`) automates the SSPI appliance:
+The Terraform Provider for VMware Security Services Platform Installer (SSPI) is a plugin for Terraform that manages the SSPI appliance, including vCenter provider registration, software package management, cluster deployment and lifecycle, identity and access, and appliance backup and restore.
 
-1. **vCenter Provider Registration**: registering vCenter target providers (`sspi_vsphere_provider`) for SSP/Avi Operations cluster deployment.
-2. **Software Package Management**: uploading `.tar.gz` software packages to the SSPI Depot (`sspi_installer_bundle_local`).
-3. **Cluster Deployment & Lifecycle**: pre-deployment validation, provisioning SSP (`ATP`) and Avi Operations clusters, scaling worker nodes/form factors, updating IP pools, and teardown (`sspi_platform`).
-4. **Identity & Access**: LDAP identity source integration (`sspi_ldap_identity_source`), role bindings for LDAP users and groups (`sspi_role_binding`), and local user password management (`sspi_user_password`).
-5. **Backup/Restore**: SSPI appliance backup target configuration and recurring backup schedules (`sspi_installer_backup_config`, `sspi_installer_recurring_backup_config`).
+For Day-2 workflows against a deployed Security Services Platform cluster, see the companion [Terraform Provider for VMware SSP][provider-ssp].
 
-For Day-2 operational workflows against a **deployed** SSP cluster (site onboarding, security feature
-activation, runtime backup/restore, in-place upgrades), see the companion
-[`terraform-provider-ssp`](https://github.com/vmware/terraform-provider-ssp) provider — the two are
-designed to be used together within the same root module. See the
-[FSDD](https://github.com/vmware/terraform-provider-ssp/blob/main/FSDD.md) for the full
-architecture and the cross-provider dependency model.
+Learn more:
 
----
+* Read the provider [documentation][provider-documentation].
+
+* Join the community [discussions][provider-discussions].
 
 ## Requirements
 
-| Dependency | Version |
-| --- | --- |
-| [Terraform](https://developer.hashicorp.com/terraform/downloads) | ≥ 1.5 |
-| [Go](https://go.dev/dl/) | 1.26.11 (only for building from source) |
-| SSPI Appliance | 5.2, accessible over HTTPS (`port 443`), admin credentials available |
+- [Terraform 1.5+][terraform-install]
 
----
+  For general information about Terraform, visit [HashiCorp Developer][terraform-install] and [the project][terraform-github] on GitHub.
 
-## Installation
+- [Go 1.26.11][golang-install]
 
-Add the provider to your `required_providers` block:
+  Required, if building the provider.
 
-```hcl
-terraform {
-  required_providers {
-    sspi = {
-      source  = "registry.terraform.io/vmware/sspi"
-      version = "1.0.0"
-    }
-  }
-  required_version = ">= 1.5"
-}
-```
+- VMware Security Services Platform Installer 5.2
 
-Then run:
+  The provider supports versions in accordance with the [Broadcom Product Lifecycle][product-lifecycle].
 
-```shell
-terraform init
-```
+## Using the Provider
 
----
+The Terraform Provider for VMware Security Services Platform Installer is a Partner tier provider.
 
-## Authentication & Provider Configuration
+Partner tier providers are owned and maintained by a partner in the HashiCorp Technology Partner Program. HashiCorp verifies the authenticity of the publisher and the provider is listed on the [Terraform Registry][terraform-registry] with a Partner tier label.
+
+To use a released version of the Terraform provider in your environment, run `terraform init` and Terraform will automatically install the provider from the Terraform Registry.
+
+Unless you are contributing to the provider or require a pre-release bugfix or feature, use a released version of the provider.
+
+Documentation about the provider configuration, resources, and data sources can be found on the [Terraform Registry][provider-documentation].
+
+Examples for the provider can be found in the [examples][provider-example] directory.
+
+## Upgrading the Provider
+
+The provider does not upgrade automatically. After each new release, you can run the following command to upgrade the provider:
 
 ```shell
-export SSPI_HOST="https://sspi.corp.local"
-export SSPI_USERNAME="admin"
-export SSPI_PASSWORD="your-sspi-password"
+terraform init -upgrade
 ```
 
-```hcl
-provider "sspi" {
-  host     = "https://sspi.corp.local"   # env: SSPI_HOST
-  username = "admin"                     # env: SSPI_USERNAME
-  password = var.sspi_password           # env: SSPI_PASSWORD
-  insecure = true                        # set true to skip TLS verification (labs)
-}
-```
+## Contributing
 
-**Required role:** the configured account must hold the `enterprise_admin` role. Nearly every
-write operation (create/update/delete on any `sspi_*` resource) requires `enterprise_admin`, alone
-or paired with `auditor`; an `auditor`-only or `security_op`-only account can read via the
-`data.sspi_*` data sources but will fail with an HTTP 403 on the first resource write. On
-`Configure()`, the provider calls `GET /sspi/iam/current-user-info` and emits a warning diagnostic
-if the account's roles don't include `enterprise_admin`, so a role mismatch surfaces at
-`terraform plan` time instead of as an unexplained 403 mid-`apply`.
+The Terraform Provider for VMware Security Services Platform Installer is the work of many contributors and the project team appreciates your help!
 
----
+If you discover a bug or would like to suggest an enhancement, submit [an issue][provider-issues].
 
-## Example HCL
+If you would like to submit a pull request, please read the [contribution guidelines][provider-contributing] to get started. In case of enhancement or feature contribution, we kindly ask you to open an issue to discuss it beforehand.
 
-```hcl
-terraform {
-  required_providers {
-    sspi = {
-      source  = "registry.terraform.io/vmware/sspi"
-      version = "1.0.0"
-    }
-  }
-}
+## Support
 
-provider "sspi" {
-  host     = "https://sspi.corp.local"
-  username = "admin"
-  password = var.sspi_password
-  insecure = true
-}
+Because this Terraform provider is developed as an open-source project and follows standard GitHub community practices, we encourage customers to submit bug reports and enhancement requests directly in the project's GitHub repository. However, we recognize that some situations may require formal technical support through our Global Support Services (GSS) process. In those cases, please open a case through the Broadcom support portal, referencing the provider, the provider version, and any related GitHub issue(s). When opening your case, please select VMware ESXi as the Product and choose VCF Terraform from the components drop-down menu.
 
-resource "sspi_vsphere_provider" "vc01" {
-  server      = "vc01.corp.local"
-  user        = "administrator@vsphere.local"
-  password    = var.vc_password
-  certificate = var.vc_certificate
-}
+## License
 
-resource "sspi_installer_bundle_local" "ssp_pkg" {
-  file_path = "/tmp/ssp-platform-5.2.0.tar.gz"
-}
+© Broadcom. All Rights Reserved.
+The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries.
 
-resource "sspi_platform" "ssp_cluster" {
-  provider_id          = sspi_vsphere_provider.vc01.id
-  display_name         = "Production-SSP-Cluster"
-  ssp_type             = "ATP"
-  form_factor          = "MEDIUM" # real enum: SMALL | MEDIUM | LARGE | EXTRA_LARGE
-  worker_count         = 3
-  domain               = "corp.local"
-  datacenter_id        = "datacenter-1"
-  cluster_id           = "domain-c1"
-  content_datastore_id = "datastore-1"
-  network_id           = "dvportgroup-1"
-  storage_policy_id    = var.vsan_storage_policy_id
-  platform_default_gateway = "10.0.0.1"
-  platform_subnet          = "10.0.0.0/24"
-  dns_servers          = ["10.0.0.10"]
-  ntp_server           = "ntp.corp.local"
-  node_ip_pool         = ["172.16.111.50-172.16.111.60"]
-  service_ip_pool      = ["172.16.111.70-172.16.111.80"]
-  ingress_fqdn         = "ssp-cluster.corp.local"
-  kafka_fqdn           = "ssp-cluster-kafka.corp.local"
-  ssp_bundle_id        = sspi_installer_bundle_local.ssp_pkg.id
-  admin_password       = var.ssp_admin_password
-  audit_password       = var.ssp_audit_password
-}
-```
+The Terraform Provider for VMware Security Services Platform Installer is available under the [license][provider-license] included in this repository.
 
----
-
-## Resources & Data Sources
-
-| Resource | Description |
-| --- | --- |
-| `sspi_vsphere_provider` | Registers and manages vCenter target provider endpoints (`/sspi/providers`) |
-| `sspi_installer_bundle_local` | Uploads `.tar.gz` software packages into SSPI Depot (`/sspi/bundles`) |
-| `sspi_platform` | Provision, scale, reconfigure, and teardown SSP or Avi Operations clusters (`/sspi/platforms`) |
-| `sspi_installer_backup_config` | Configures SSPI appliance SFTP backup target (`/sspi/backup/config`) |
-| `sspi_installer_recurring_backup_config` | Configures SSPI appliance recurring backup schedule (`/sspi/backup/recurring/config`) |
-| `sspi_ldap_identity_source` | Configures SSPI appliance LDAP directory integration (`/sspi/iam/ldap-identity-sources`) |
-| `sspi_role_binding` | Grants roles to remote LDAP users and groups (`/sspi/iam/role-bindings`) |
-| `sspi_user_password` | Manages local user account password resets and changes (`/sspi/iam/*`) |
-
-| Data Source | Description |
-| --- | --- |
-| `data.sspi_vsphere_provider` | Fetches details of a registered vCenter provider |
-| `data.sspi_platform` | Reads SSPI platform configuration and status |
-| `data.sspi_bundle` | Reads SSPI Depot package bundle metadata |
-| `data.sspi_role_binding` | Reads a role binding by id or by entity name |
-
----
-
-## Building from Source
-
-```shell
-make build
-```
-
-To run unit tests:
-
-```shell
-make test
-```
-
-To install the plugin locally into `~/.terraform.d/plugins`:
-
-```shell
-make install
-```
+[golang-install]: https://golang.org/doc/install
+[product-lifecycle]: https://support.broadcom.com/group/ecx/productlifecycle
+[provider-contributing]: CONTRIBUTING.md
+[provider-discussions]: https://github.com/vmware/terraform-provider-sspi/discussions
+[provider-documentation]: https://registry.terraform.io/providers/vmware/sspi/latest/docs
+[provider-example]: examples/provider
+[provider-issues]: https://github.com/vmware/terraform-provider-sspi/issues/new/choose
+[provider-license]: LICENSE.md
+[provider-ssp]: https://github.com/vmware/terraform-provider-ssp
+[terraform-github]: https://github.com/hashicorp/terraform
+[terraform-install]: https://developer.hashicorp.com/terraform/install
+[terraform-registry]: https://registry.terraform.io
