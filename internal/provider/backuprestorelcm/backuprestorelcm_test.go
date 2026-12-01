@@ -36,7 +36,7 @@ func TestMuSerializesConcurrentActions(t *testing.T) {
 
 	const goroutines = 5
 	wg.Add(goroutines)
-	for i := 0; i < goroutines; i++ {
+	for range goroutines {
 		go func() {
 			defer wg.Done()
 			criticalSection()
