@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -52,9 +53,7 @@ func newLdapIdentitySourceMockServer(t *testing.T, connectivityResult map[string
 		resp := map[string]any{}
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		for k, v := range m.body {
-			resp[k] = v
-		}
+		maps.Copy(resp, m.body)
 		resp["id"] = "ldap-1"
 		resp["connectivity_result"] = m.connectivityResult
 		return resp

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -88,9 +89,7 @@ func newPlatformMockServerWithAPI(t *testing.T) (*httptest.Server, *platformMock
 			return
 		}
 		resp := map[string]any{}
-		for k, v := range m.body {
-			resp[k] = v
-		}
+		maps.Copy(resp, m.body)
 		resp["id"] = "platform-1"
 		fillServerDefaults(resp)
 		writeJSON(w, http.StatusOK, resp)
