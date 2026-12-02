@@ -33,10 +33,6 @@ var (
 	_ resource.ResourceWithImportState = &LdapIdentitySourceResource{}
 )
 
-func Ptr[T any](v T) *T {
-	return &v
-}
-
 // NewLdapIdentitySourceResource is a helper function to simplify the provider implementation.
 func NewLdapIdentitySourceResource() resource.Resource {
 	return &LdapIdentitySourceResource{}
@@ -186,10 +182,10 @@ func (r *LdapIdentitySourceResource) Create(ctx context.Context, req resource.Cr
 		LdapType:              ldapTypeFromString(data.LdapType.ValueString()),
 		LdapServer: iam_client.LdapIdentitySourceServer{
 			Url:          serverURL,
-			BindIdentity: Ptr(data.AdminDN.ValueString()),
-			Password:     Ptr(data.Password.ValueString()),
+			BindIdentity: new(data.AdminDN.ValueString()),
+			Password:     new(data.Password.ValueString()),
 			Certificates: certs,
-			Enabled:      Ptr(true),
+			Enabled:      new(true),
 		},
 	}
 
@@ -369,10 +365,10 @@ func (r *LdapIdentitySourceResource) Update(ctx context.Context, req resource.Up
 		LdapType:              ldapTypeFromString(data.LdapType.ValueString()),
 		LdapServer: iam_client.LdapIdentitySourceServer{
 			Url:          serverURL,
-			BindIdentity: Ptr(data.AdminDN.ValueString()),
-			Password:     Ptr(data.Password.ValueString()),
+			BindIdentity: new(data.AdminDN.ValueString()),
+			Password:     new(data.Password.ValueString()),
 			Certificates: certs,
-			Enabled:      Ptr(true),
+			Enabled:      new(true),
 		},
 	}
 

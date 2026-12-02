@@ -145,10 +145,6 @@ func (r *ProviderResource) Configure(ctx context.Context, req resource.Configure
 	}
 }
 
-func Ptr[T any](v T) *T {
-	return &v
-}
-
 func (r *ProviderResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data ProviderResourceModel
 
@@ -165,7 +161,7 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 	createReq := api_client.VsphereProviderDefinition{
 		Server:      data.Server.ValueString(),
 		User:        data.User.ValueString(),
-		Password:    Ptr(data.Password.ValueString()),
+		Password:    new(data.Password.ValueString()),
 		Certificate: cert,
 	}
 
@@ -318,8 +314,8 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 	updateReq := api_client.VsphereProviderDefinition{
 		Server:             data.Server.ValueString(),
 		User:               data.User.ValueString(),
-		Password:           Ptr(data.Password.ValueString()),
-		Certificate:        Ptr(data.Certificate.ValueString()),
+		Password:           new(data.Password.ValueString()),
+		Certificate:        new(data.Certificate.ValueString()),
 		UnderscoreRevision: currentResp.JSON200.UnderscoreRevision,
 	}
 
