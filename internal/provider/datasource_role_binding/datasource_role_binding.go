@@ -118,7 +118,7 @@ func (d *RoleBindingDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 	var binding *iam_client.RoleBinding
 	if !data.ID.IsNull() {
-		tflog.Debug(ctx, "Reading SSPI Role Binding Data Source by id", map[string]interface{}{"id": data.ID.ValueString()})
+		tflog.Debug(ctx, "Reading SSPI Role Binding Data Source by id", map[string]any{"id": data.ID.ValueString()})
 		readResp, err := d.client.GetRoleBindingWithResponse(ctx, data.ID.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError("Error Reading SSPI Role Binding Data Source", "Could not read role binding: "+err.Error())
@@ -172,7 +172,7 @@ func (d *RoleBindingDataSource) Read(ctx context.Context, req datasource.ReadReq
 // user_name filter is a "contains" match, so the exact comparison is done here.
 func (d *RoleBindingDataSource) findByEntityName(ctx context.Context, data RoleBindingDataSourceModel, resp *datasource.ReadResponse) (*iam_client.RoleBinding, error) {
 	name := data.EntityName.ValueString()
-	tflog.Debug(ctx, "Reading SSPI Role Binding Data Source by entity_name", map[string]interface{}{"entity_name": name})
+	tflog.Debug(ctx, "Reading SSPI Role Binding Data Source by entity_name", map[string]any{"entity_name": name})
 
 	var matches []iam_client.RoleBinding
 	pageSize := int32(listPageSize)

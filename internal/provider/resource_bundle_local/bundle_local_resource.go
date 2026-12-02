@@ -309,7 +309,7 @@ func (r *BundleLocalResource) Create(ctx context.Context, req resource.CreateReq
 
 	data.Status = types.StringValue("UPLOADED")
 	data.Version = types.StringNull()
-	tflog.Trace(ctx, "Uploaded local SSPI bundle", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Trace(ctx, "Uploaded local SSPI bundle", map[string]any{"id": data.ID.ValueString()})
 
 	// The upload is async: file validation/extraction happens server-side
 	// after the 202 response, with the bundle's status field settling to a
@@ -415,7 +415,7 @@ func (r *BundleLocalResource) Read(ctx context.Context, req resource.ReadRequest
 // readBundle reads the bundle into data, returning false (with no error) if
 // the bundle no longer exists (HTTP 404).
 func (r *BundleLocalResource) readBundle(ctx context.Context, data *BundleLocalResourceModel, diags *diag.Diagnostics) bool {
-	tflog.Debug(ctx, "Reading SSPI Bundle Local", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI Bundle Local", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := r.client.GetBundleWithResponse(ctx, data.ID.ValueString())
 	if err != nil {
@@ -470,7 +470,7 @@ func (r *BundleLocalResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSPI Bundle Local", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSPI Bundle Local", map[string]any{"id": data.ID.ValueString()})
 
 	deleteResp, err := r.client.DeleteBundleWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

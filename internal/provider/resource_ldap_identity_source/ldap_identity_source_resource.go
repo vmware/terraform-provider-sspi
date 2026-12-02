@@ -274,7 +274,7 @@ func (r *LdapIdentitySourceResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
-	tflog.Debug(ctx, "Reading SSPI LDAP Identity Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI LDAP Identity Source", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := r.client.GetLdapIdentitySourceWithResponse(ctx, data.ID.ValueString(), &iam_client.GetLdapIdentitySourceParams{})
 	if err != nil {
@@ -347,7 +347,7 @@ func (r *LdapIdentitySourceResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	tflog.Debug(ctx, "Updating SSPI LDAP Identity Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Updating SSPI LDAP Identity Source", map[string]any{"id": data.ID.ValueString()})
 
 	port := int64(636)
 	if !data.Port.IsNull() {
@@ -422,7 +422,7 @@ func (r *LdapIdentitySourceResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSPI LDAP Identity Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSPI LDAP Identity Source", map[string]any{"id": data.ID.ValueString()})
 
 	deleteResp, err := r.client.DeleteLdapIdentitySourceWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

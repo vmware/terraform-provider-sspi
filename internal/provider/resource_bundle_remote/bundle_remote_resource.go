@@ -173,7 +173,7 @@ func (r *BundleRemoteResource) Create(ctx context.Context, req resource.CreateRe
 	data.PackageID = types.StringValue(bundleID)
 	data.Status = types.StringValue("IN_PROGRESS")
 
-	tflog.Trace(ctx, "Initiated remote SSPI bundle import", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Trace(ctx, "Initiated remote SSPI bundle import", map[string]any{"id": data.ID.ValueString()})
 
 	// The import is async: the appliance downloads and validates the bundle
 	// server-side after the 202 response, with the bundle's status field
@@ -280,7 +280,7 @@ func (r *BundleRemoteResource) Read(ctx context.Context, req resource.ReadReques
 // readBundle reads the bundle into data, returning false (with no error) if
 // the bundle no longer exists (HTTP 404).
 func (r *BundleRemoteResource) readBundle(ctx context.Context, data *BundleRemoteResourceModel, diags *diag.Diagnostics) bool {
-	tflog.Debug(ctx, "Reading SSPI Bundle Remote", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI Bundle Remote", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := r.client.GetBundleWithResponse(ctx, data.ID.ValueString())
 	if err != nil {
@@ -335,7 +335,7 @@ func (r *BundleRemoteResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	tflog.Debug(ctx, "Deleting SSPI Bundle Remote", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Deleting SSPI Bundle Remote", map[string]any{"id": data.ID.ValueString()})
 
 	deleteResp, err := r.client.DeleteBundleWithResponse(ctx, data.ID.ValueString())
 	if err != nil {

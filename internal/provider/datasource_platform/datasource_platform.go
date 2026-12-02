@@ -104,7 +104,7 @@ func (d *PlatformDataSource) Read(ctx context.Context, req datasource.ReadReques
 		return
 	}
 
-	tflog.Debug(ctx, "Reading SSPI Platform Data Source", map[string]interface{}{"id": data.ID.ValueString()})
+	tflog.Debug(ctx, "Reading SSPI Platform Data Source", map[string]any{"id": data.ID.ValueString()})
 
 	readResp, err := d.client.GetPlatformConfigWithResponse(ctx, data.ID.ValueString())
 	if err != nil {
