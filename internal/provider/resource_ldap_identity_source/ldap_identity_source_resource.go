@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -257,13 +258,14 @@ func addConnectivityDiagnostics(diags *diag.Diagnostics, result *iam_client.Ldap
 	if result == nil || result.Result != iam_client.FAILURE {
 		return
 	}
-	detail := "The LDAP server connectivity probe failed."
+	var detail strings.Builder
+	detail.WriteString("The LDAP server connectivity probe failed.")
 	if result.Errors != nil {
 		for _, e := range *result.Errors {
-			detail += fmt.Sprintf("\n  - %s: %s", e.ErrorType, e.Message)
+			fmt.Fprintf(&detail, "\n  - %s: %s", e.ErrorType, e.Message)
 		}
 	}
-	diags.AddError("LDAP Identity Source Connectivity Check Failed", detail)
+	diags.AddError("LDAP Identity Source Connectivity Check Failed", detail.String())
 }
 
 func (r *LdapIdentitySourceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {

@@ -686,7 +686,7 @@ func checkWorkflowResult(result *api_client.WorkflowResult) error {
 	if result.DisplayName != nil {
 		name = *result.DisplayName
 	}
-	details := ""
+	var details strings.Builder
 	if result.Jobs != nil {
 		for _, job := range *result.Jobs {
 			if job.State == nil {
@@ -710,11 +710,11 @@ func checkWorkflowResult(result *api_client.WorkflowResult) error {
 				if job.Details != nil {
 					jobDetails = ": " + *job.Details
 				}
-				details += fmt.Sprintf("\n  - %s failed%s", jobName, jobDetails)
+				fmt.Fprintf(&details, "\n  - %s failed%s", jobName, jobDetails)
 			}
 		}
 	}
-	return fmt.Errorf("%s ended in state %s%s", name, *result.State, details)
+	return fmt.Errorf("%s ended in state %s%s", name, *result.State, details.String())
 }
 
 func (r *PlatformResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
