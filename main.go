@@ -1,7 +1,7 @@
 // © Broadcom. All Rights Reserved.
 // The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries.
 
-//go:generate go tool tfplugindocs generate --rendered-provider-name sspi
+//go:generate go tool tfplugindocs generate --rendered-provider-name "VMware Security Services Platform Installer"
 
 package main
 
