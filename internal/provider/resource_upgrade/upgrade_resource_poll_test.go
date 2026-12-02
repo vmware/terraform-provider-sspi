@@ -36,10 +36,10 @@ func withFastUpgradePolling(t *testing.T, timeout time.Duration) {
 func TestWaitForOverallStatus_MultiIteration(t *testing.T) {
 	withFastUpgradePolling(t, time.Second)
 
-	var calls int32
+	var calls atomic.Int32
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sspi/upgrade/status", func(w http.ResponseWriter, r *http.Request) {
-		n := atomic.AddInt32(&calls, 1)
+		n := calls.Add(1)
 		status := "IN_PROGRESS"
 		if n >= 3 {
 			status = "SUCCESS"
@@ -68,7 +68,7 @@ func TestWaitForOverallStatus_MultiIteration(t *testing.T) {
 	if derefStatus(status.OverallStatus) != string(upgrade_client.SUCCESS) {
 		t.Fatalf("expected SUCCESS, got %s", derefStatus(status.OverallStatus))
 	}
-	if got := atomic.LoadInt32(&calls); got < 3 {
+	if got := calls.Load(); got < 3 {
 		t.Fatalf("expected at least 3 poll calls (loop must iterate), got %d", got)
 	}
 }
@@ -79,10 +79,10 @@ func TestWaitForOverallStatus_MultiIteration(t *testing.T) {
 func TestWaitForPrechecksComplete_MultiIteration(t *testing.T) {
 	withFastUpgradePolling(t, time.Second)
 
-	var calls int32
+	var calls atomic.Int32
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sspi/upgrade/status", func(w http.ResponseWriter, r *http.Request) {
-		n := atomic.AddInt32(&calls, 1)
+		n := calls.Add(1)
 		preChecksStatus := "IN_PROGRESS"
 		if n >= 3 {
 			preChecksStatus = "SUCCESS"
@@ -115,7 +115,7 @@ func TestWaitForPrechecksComplete_MultiIteration(t *testing.T) {
 	if status.PreChecksStatus == nil || derefStatus(status.PreChecksStatus.OverallStatus) != string(upgrade_client.SUCCESS) {
 		t.Fatalf("expected pre_checks_status.overall_status SUCCESS, got %+v", status.PreChecksStatus)
 	}
-	if got := atomic.LoadInt32(&calls); got < 3 {
+	if got := calls.Load(); got < 3 {
 		t.Fatalf("expected at least 3 poll calls (loop must iterate), got %d", got)
 	}
 }

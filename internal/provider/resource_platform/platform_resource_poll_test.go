@@ -37,10 +37,10 @@ func withFastPlatformPolling(t *testing.T, timeout time.Duration) {
 func TestWaitForWorkflow_MultiIteration(t *testing.T) {
 	withFastPlatformPolling(t, time.Second)
 
-	var calls int32
+	var calls atomic.Int32
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sspi/platforms/{id}/status", func(w http.ResponseWriter, r *http.Request) {
-		n := atomic.AddInt32(&calls, 1)
+		n := calls.Add(1)
 		state := "RUNNING"
 		if n >= 3 {
 			state = "COMPLETED"
@@ -69,7 +69,7 @@ func TestWaitForWorkflow_MultiIteration(t *testing.T) {
 	if result == nil || result.State == nil || *result.State != api_client.WorkflowResultStateCOMPLETED {
 		t.Fatalf("expected a COMPLETED workflow result, got %+v", result)
 	}
-	if got := atomic.LoadInt32(&calls); got < 3 {
+	if got := calls.Load(); got < 3 {
 		t.Fatalf("expected at least 3 poll calls (loop must iterate), got %d", got)
 	}
 }

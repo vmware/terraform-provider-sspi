@@ -15,23 +15,23 @@ import (
 // sspi_backup's and sspi_restore's Create()) must never both be inside it
 // at the same time, since both resources lock this same, shared instance.
 func TestMuSerializesConcurrentActions(t *testing.T) {
-	var concurrent int32
-	var maxConcurrent int32
+	var concurrent atomic.Int32
+	var maxConcurrent atomic.Int32
 	var wg sync.WaitGroup
 
 	criticalSection := func() {
 		Mu.Lock()
 		defer Mu.Unlock()
 
-		n := atomic.AddInt32(&concurrent, 1)
+		n := concurrent.Add(1)
 		for {
-			max := atomic.LoadInt32(&maxConcurrent)
-			if n <= max || atomic.CompareAndSwapInt32(&maxConcurrent, max, n) {
+			max := maxConcurrent.Load()
+			if n <= max || maxConcurrent.CompareAndSwap(max, n) {
 				break
 			}
 		}
 		time.Sleep(20 * time.Millisecond)
-		atomic.AddInt32(&concurrent, -1)
+		concurrent.Add(-1)
 	}
 
 	const goroutines = 5
@@ -44,7 +44,7 @@ func TestMuSerializesConcurrentActions(t *testing.T) {
 	}
 	wg.Wait()
 
-	if got := atomic.LoadInt32(&maxConcurrent); got != 1 {
+	if got := maxConcurrent.Load(); got != 1 {
 		t.Fatalf("expected Mu to serialize all critical sections (max concurrent = 1), observed max concurrent = %d", got)
 	}
 }
