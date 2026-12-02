@@ -389,10 +389,6 @@ func (r *PlatformResource) Configure(ctx context.Context, req resource.Configure
 	}
 }
 
-func Ptr[T any](v T) *T {
-	return &v
-}
-
 // parseIPPools converts a list of "start-end" formatted strings into IpPool entries.
 func parseIPPools(ctx context.Context, l types.List, namePrefix string) ([]api_client.IpPool, diag.Diagnostics) {
 	var diags diag.Diagnostics
@@ -413,7 +409,7 @@ func parseIPPools(ctx context.Context, l types.List, namePrefix string) ([]api_c
 			continue
 		}
 		pools = append(pools, api_client.IpPool{
-			Name:  Ptr(fmt.Sprintf("%s-%d", namePrefix, i+1)),
+			Name:  new(fmt.Sprintf("%s-%d", namePrefix, i+1)),
 			Start: strings.TrimSpace(parts[0]),
 			End:   strings.TrimSpace(parts[1]),
 		})
@@ -461,10 +457,10 @@ func (r *PlatformResource) buildPlatformPayload(ctx context.Context, data *Platf
 	if !data.AdminPassword.IsNull() || !data.AuditPassword.IsNull() {
 		passwordConfig = &api_client.SspPasswordConfig{}
 		if !data.AdminPassword.IsNull() {
-			passwordConfig.AdminPassword = Ptr(data.AdminPassword.ValueString())
+			passwordConfig.AdminPassword = new(data.AdminPassword.ValueString())
 		}
 		if !data.AuditPassword.IsNull() {
-			passwordConfig.AuditPassword = Ptr(data.AuditPassword.ValueString())
+			passwordConfig.AuditPassword = new(data.AuditPassword.ValueString())
 		}
 	}
 
@@ -520,7 +516,7 @@ func (r *PlatformResource) buildPlatformPayload(ctx context.Context, data *Platf
 			FormFactor:      &formFactorVal,
 			ControllerCount: int64PtrToIntPtr(data.ControllerCount),
 			WorkerCount:     int64PtrToIntPtr(data.WorkerCount),
-			SspType:         Ptr(api_client.SspType(sspTypeStr)),
+			SspType:         new(api_client.SspType(sspTypeStr)),
 		},
 	}
 
@@ -531,7 +527,7 @@ func stringPtrOrNil(v types.String) *string {
 	if v.IsNull() || v.IsUnknown() || v.ValueString() == "" {
 		return nil
 	}
-	return Ptr(v.ValueString())
+	return new(v.ValueString())
 }
 
 func stringValOrEmpty(v types.String) string {
@@ -545,14 +541,14 @@ func boolPtrOrNil(v types.Bool) *bool {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
 	}
-	return Ptr(v.ValueBool())
+	return new(v.ValueBool())
 }
 
 func int64PtrToIntPtr(v types.Int64) *int {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
 	}
-	return Ptr(int(v.ValueInt64()))
+	return new(int(v.ValueInt64()))
 }
 
 // waitForWorkflow polls GET /sspi/platforms/{id}/status until any workflow
