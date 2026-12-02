@@ -2,7 +2,7 @@
 name: Acceptance Tests
 
 # Runs the live SSPI acceptance suite (TestAcc*) against a real SSPI appliance. Mirrors
-# `make testacc` -- see TESTING.md for what these tests cover and the full env var contract.
+# `make testacc` -- see DEVELOPMENT.md for what these tests cover and the full env var contract.
 #
 # Two ways to run it:
 #   1. On demand (workflow_dispatch): type the testbed details into the "Run workflow" form --
@@ -17,8 +17,8 @@ name: Acceptance Tests
 # give it isn't reachable from the public internet, either:
 #   - switch `runs-on` to a self-hosted runner that already has a route to it, or
 #   - fill in the jumphost_* inputs (or JUMPHOST_* secrets for the scheduled run) to open an SSH
-#     SOCKS5 tunnel first, same approach as the "SOCKS5 Proxy & Testbed Connectivity Setup"
-#     section in TESTING.md. The jump host's SSH private key must still be a secret
+#     SOCKS5 tunnel first, same approach as the "SOCKS5 Proxy and Testbed Connectivity Setup"
+#     section in DEVELOPMENT.md. The jump host's SSH private key must still be a secret
 #     (JUMPHOST_SSH_KEY) -- there's no safe way to paste a private key into a dispatch input.
 
 on:
