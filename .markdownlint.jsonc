@@ -57,10 +57,8 @@
   "MD011": true,
 
   // MD012/no-multiple-blanks : Multiple consecutive blank lines : https://github.com/DavidAnson/markdownlint/blob/v0.32.1/doc/md012.md
-  "MD012": {
-    // Consecutive blank lines
-    "maximum": 1
-  },
+  // tfplugindocs writes extra blank lines before the generated schema comment.
+  "MD012": false,
 
   // MD013/line-length : Line length : https://github.com/DavidAnson/markdownlint/blob/v0.32.1/doc/md013.md
   "MD013": {
@@ -98,12 +96,8 @@
   "MD021": true,
 
   // MD022/blanks-around-headings : Headings should be surrounded by blank lines : https://github.com/DavidAnson/markdownlint/blob/v0.32.1/doc/md022.md
-  "MD022": {
-    // Blank lines above heading
-    "lines_above": 1,
-    // Blank lines below heading
-    "lines_below": 1
-  },
+  // tfplugindocs does not always leave a blank line above and below headings.
+  "MD022": false,
 
   // MD023/heading-start-left : Headings must start at the beginning of the line : https://github.com/DavidAnson/markdownlint/blob/v0.32.1/doc/md023.md
   "MD023": true,

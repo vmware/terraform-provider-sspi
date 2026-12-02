@@ -25,3 +25,15 @@ jobs:
             docs/data-sources/*.md
             docs/guides/*.md
             docs/resources/*.md
+      - name: Check Generated Documentation
+        run: |
+          set -euo pipefail
+          go tool tfplugindocs generate --rendered-provider-name "VMware Security Services Platform Installer"
+          npx --yes markdownlint-cli2 "docs/**/*.md" --config ".markdownlint.jsonc" --fix
+          git add -A docs
+          if ! git diff --cached --exit-code; then
+            echo "::error::Generated documentation does not match the expected output. Run these commands and commit the result:"
+            echo 'go tool tfplugindocs generate --rendered-provider-name "VMware Security Services Platform Installer"'
+            echo 'npx --yes markdownlint-cli2 "docs/**/*.md" --config ".markdownlint.jsonc" --fix'
+            exit 1
+          fi
