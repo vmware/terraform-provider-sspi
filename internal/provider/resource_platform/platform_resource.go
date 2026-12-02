@@ -65,15 +65,15 @@ type PlatformResource struct {
 
 // PlatformResourceModel describes the resource data model.
 type PlatformResourceModel struct {
-	ID          types.String `tfsdk:"id"`
-	ProviderID  types.String `tfsdk:"provider_id"`
-	DisplayName types.String `tfsdk:"display_name"`
-	FormFactor  types.String `tfsdk:"form_factor"`
-	SspType     types.String `tfsdk:"ssp_type"`
-
-	WorkerCount     types.Int64 `tfsdk:"worker_count"`
-	ControllerCount types.Int64 `tfsdk:"controller_count"`
-
+	DnsServers                types.List   `tfsdk:"dns_servers"`
+	NodeIPPool                types.List   `tfsdk:"node_ip_pool"`
+	ServiceIPPool             types.List   `tfsdk:"service_ip_pool"`
+	AddonIDs                  types.List   `tfsdk:"addon_ids"`
+	ID                        types.String `tfsdk:"id"`
+	ProviderID                types.String `tfsdk:"provider_id"`
+	DisplayName               types.String `tfsdk:"display_name"`
+	FormFactor                types.String `tfsdk:"form_factor"`
+	SspType                   types.String `tfsdk:"ssp_type"`
 	DatacenterID              types.String `tfsdk:"datacenter_id"`
 	DatacenterName            types.String `tfsdk:"datacenter_name"`
 	ClusterID                 types.String `tfsdk:"cluster_id"`
@@ -84,33 +84,27 @@ type PlatformResourceModel struct {
 	StoragePolicyName         types.String `tfsdk:"storage_policy_name"`
 	VmFolderName              types.String `tfsdk:"vm_folder_name"`
 	VmTemplate                types.String `tfsdk:"vm_template"`
+	Domain                    types.String `tfsdk:"domain"`
+	NtpServer                 types.String `tfsdk:"ntp_server"`
+	NetworkID                 types.String `tfsdk:"network_id"`
+	Network                   types.String `tfsdk:"network"`
+	PortgroupID               types.String `tfsdk:"portgroup_id"`
+	PortgroupName             types.String `tfsdk:"portgroup_name"`
+	PlatformDefaultGateway    types.String `tfsdk:"platform_default_gateway"`
+	PlatformSubnet            types.String `tfsdk:"platform_subnet"`
+	IngressFqdn               types.String `tfsdk:"ingress_fqdn"`
+	KafkaFqdn                 types.String `tfsdk:"kafka_fqdn"`
+	SspBundleID               types.String `tfsdk:"ssp_bundle_id"`
+	SspBundleVersion          types.String `tfsdk:"ssp_bundle_version"`
+	AdminPassword             types.String `tfsdk:"admin_password"`
+	AuditPassword             types.String `tfsdk:"audit_password"`
+	Status                    types.String `tfsdk:"status"`
+	WorkerCount               types.Int64  `tfsdk:"worker_count"`
+	ControllerCount           types.Int64  `tfsdk:"controller_count"`
 	EnableResourceReservation types.Bool   `tfsdk:"enable_resource_reservation"`
-
-	Domain     types.String `tfsdk:"domain"`
-	DnsServers types.List   `tfsdk:"dns_servers"`
-	NtpServer  types.String `tfsdk:"ntp_server"`
-
-	NetworkID              types.String `tfsdk:"network_id"`
-	Network                types.String `tfsdk:"network"`
-	PortgroupID            types.String `tfsdk:"portgroup_id"`
-	PortgroupName          types.String `tfsdk:"portgroup_name"`
-	PlatformDefaultGateway types.String `tfsdk:"platform_default_gateway"`
-	PlatformSubnet         types.String `tfsdk:"platform_subnet"`
-	NodeIPPool             types.List   `tfsdk:"node_ip_pool"`
-	ServiceIPPool          types.List   `tfsdk:"service_ip_pool"`
-
-	IngressFqdn      types.String `tfsdk:"ingress_fqdn"`
-	KafkaFqdn        types.String `tfsdk:"kafka_fqdn"`
-	SspBundleID      types.String `tfsdk:"ssp_bundle_id"`
-	SspBundleVersion types.String `tfsdk:"ssp_bundle_version"`
-	PreserveAddons   types.Bool   `tfsdk:"preserve_addons"`
-	AddonIDs         types.List   `tfsdk:"addon_ids"`
-	AdminPassword    types.String `tfsdk:"admin_password"`
-	AuditPassword    types.String `tfsdk:"audit_password"`
-	ForceDelete      types.Bool   `tfsdk:"force_delete"`
-	PrecheckOnly     types.Bool   `tfsdk:"precheck_only"`
-
-	Status types.String `tfsdk:"status"`
+	PreserveAddons            types.Bool   `tfsdk:"preserve_addons"`
+	ForceDelete               types.Bool   `tfsdk:"force_delete"`
+	PrecheckOnly              types.Bool   `tfsdk:"precheck_only"`
 }
 
 func (r *PlatformResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
