@@ -258,7 +258,7 @@ func addConnectivityDiagnostics(diags *diag.Diagnostics, result *iam_client.Ldap
 	detail.WriteString("The LDAP server connectivity probe failed.")
 	if result.Errors != nil {
 		for _, e := range *result.Errors {
-			fmt.Fprintf(&detail, "\n  - %s: %s", e.ErrorType, e.Message)
+			_, _ = fmt.Fprintf(&detail, "\n  - %s: %s", e.ErrorType, e.Message)
 		}
 	}
 	diags.AddError("LDAP Identity Source Connectivity Check Failed", detail.String())
