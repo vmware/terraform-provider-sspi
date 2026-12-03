@@ -46,15 +46,16 @@ type ProviderResource struct {
 
 // ProviderResourceModel describes the resource data model.
 type ProviderResourceModel struct {
-	ID          types.String `tfsdk:"id"`
-	Server      types.String `tfsdk:"server"`
-	User        types.String `tfsdk:"user"`
-	Password    types.String `tfsdk:"password"`
-	Certificate types.String `tfsdk:"certificate"`
-	State       types.String `tfsdk:"state"`
-	InstanceID  types.String `tfsdk:"instance_id"`
-	CreatedAt   types.String `tfsdk:"created_at"`
-	UpdatedAt   types.String `tfsdk:"updated_at"`
+	ID              types.String `tfsdk:"id"`
+	Server          types.String `tfsdk:"server"`
+	User            types.String `tfsdk:"user"`
+	Password        types.String `tfsdk:"password"`
+	PasswordVersion types.Int64  `tfsdk:"password_version"`
+	Certificate     types.String `tfsdk:"certificate"`
+	State           types.String `tfsdk:"state"`
+	InstanceID      types.String `tfsdk:"instance_id"`
+	CreatedAt       types.String `tfsdk:"created_at"`
+	UpdatedAt       types.String `tfsdk:"updated_at"`
 }
 
 func (r *ProviderResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -80,10 +81,15 @@ func (r *ProviderResource) Schema(ctx context.Context, req resource.SchemaReques
 				MarkdownDescription: "The username used to connect to vCenter (e.g. administrator@vsphere.local).",
 				Required:            true,
 			},
+			"password_version": schema.Int64Attribute{
+				MarkdownDescription: "Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to " +
+					"the write-only `password` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.",
+				Optional: true,
+			},
 			"password": schema.StringAttribute{
 				MarkdownDescription: "The password for the vCenter user.",
 				Required:            true,
-				Sensitive:           true,
+				WriteOnly:           true,
 			},
 			"certificate": schema.StringAttribute{
 				MarkdownDescription: "The full PEM-encoded TLS certificate of the vCenter Server " +
@@ -153,6 +159,12 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	var cert *string
 	if v := data.Certificate.ValueString(); v != "" {
 		cert = &v
@@ -200,6 +212,8 @@ func (r *ProviderResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	tflog.Trace(ctx, "Created SSPI Provider", map[string]any{"id": data.ID.ValueString()})
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -296,6 +310,12 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	// Fetch the current revision so this PUT isn't rejected by the backend's
 	// optimistic-locking check (missing _revision -> 428, stale -> 412).
 	currentResp, err := r.client.GetVsphereProviderWithResponse(ctx, data.ID.ValueString())
@@ -358,6 +378,8 @@ func (r *ProviderResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

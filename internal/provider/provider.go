@@ -5,7 +5,6 @@ package provider
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"net/http"
 	"os"
@@ -19,8 +18,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	"golang.org/x/net/proxy"
 
 	"github.com/vmware/terraform-provider-sspi/internal/client/api_client"
 	"github.com/vmware/terraform-provider-sspi/internal/client/depot_client"
@@ -63,11 +60,13 @@ type SspiProvider struct {
 
 // SspiProviderModel describes the provider data model.
 type SspiProviderModel struct {
-	Host     types.String `tfsdk:"host"`
-	Endpoint types.String `tfsdk:"endpoint"`
-	Username types.String `tfsdk:"username"`
-	Password types.String `tfsdk:"password"`
-	Insecure types.Bool   `tfsdk:"insecure"`
+	Host              types.String `tfsdk:"host"`
+	Endpoint          types.String `tfsdk:"endpoint"`
+	Username          types.String `tfsdk:"username"`
+	Password          types.String `tfsdk:"password"`
+	Insecure          types.Bool   `tfsdk:"insecure"`
+	CACertificate     types.String `tfsdk:"ca_certificate"`
+	CACertificateFile types.String `tfsdk:"ca_certificate_file"`
 }
 
 func New(version string) func() provider.Provider {
@@ -113,8 +112,23 @@ For Day-2 operational workflows against a deployed SSP cluster, see the companio
 				Sensitive:           true,
 			},
 			"insecure": schema.BoolAttribute{
-				MarkdownDescription: "Allow insecure TLS connections to the SSPI appliance. Can be specified with the `SSPI_INSECURE` environment variable. Defaults to false.",
-				Optional:            true,
+				MarkdownDescription: "Skip TLS certificate verification for the SSPI appliance, which exposes the " +
+					"credentials to man-in-the-middle attacks; a warning is emitted. Prefer `ca_certificate` or " +
+					"`ca_certificate_file`. Cannot be combined with them. Can be specified with the `SSPI_INSECURE` " +
+					"environment variable. Defaults to false.",
+				Optional: true,
+			},
+			"ca_certificate": schema.StringAttribute{
+				MarkdownDescription: "PEM-encoded CA certificate (or the appliance's own self-signed certificate, to " +
+					"pin it) used instead of the system roots to verify the SSPI appliance. " +
+					"Conflicts with `ca_certificate_file`.",
+				Optional: true,
+			},
+			"ca_certificate_file": schema.StringAttribute{
+				MarkdownDescription: "Path to a PEM file holding the CA certificate used to verify the SSPI appliance. " +
+					"Can be specified with the `SSPI_CA_CERT_FILE` environment variable. " +
+					"Conflicts with `ca_certificate`.",
+				Optional: true,
 			},
 		},
 	}
@@ -168,18 +182,23 @@ func (p *SspiProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 	}
 	endpoint = strings.TrimRight(endpoint, "/")
 
-	transport := &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: insecure,
-			MinVersion:         tls.VersionTLS12,
-		},
+	if err := validateEndpoint(endpoint); err != nil {
+		resp.Diagnostics.AddError("Insecure SSPI Appliance Configuration", err.Error())
+		return
 	}
-	if strings.HasPrefix(endpoint, "http://127.0.0.1") || strings.HasPrefix(endpoint, "http://localhost") {
-		transport.Proxy = nil
-	} else if cd, ok := proxy.FromEnvironment().(proxy.ContextDialer); ok {
-		transport.DialContext = cd.DialContext
+
+	tlsCfg, err := buildTLSConfig(data, insecure)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid SSPI TLS Configuration", err.Error())
+		return
 	}
+	if insecure {
+		resp.Diagnostics.AddWarning("TLS certificate verification disabled",
+			"\"insecure\" is true, so the SSPI appliance certificate is not verified and the credentials can be "+
+				"intercepted. Set \"ca_certificate\" or \"ca_certificate_file\" to trust your certificate instead.")
+	}
+
+	transport := newTransport(endpoint, tlsCfg)
 
 	// Default client for ordinary API calls. http.Client.Timeout covers the
 	// entire round trip, so keep it short enough that a dead appliance or proxy
