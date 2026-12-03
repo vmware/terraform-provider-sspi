@@ -4,13 +4,33 @@
 package provider_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
+
+// testCheckStateHasNoSecrets fails if any of the given secret values appear
+// anywhere in the stored state (any resource, any attribute).
+func testCheckStateHasNoSecrets(secrets ...string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		for _, m := range s.Modules {
+			for addr, rs := range m.Resources {
+				for k, v := range rs.Primary.Attributes {
+					if slices.Contains(secrets, v) {
+						return fmt.Errorf("secret found in state: %s attribute %q", addr, k)
+					}
+				}
+			}
+		}
+		return nil
+	}
+}
 
 // userPasswordMockAPI simulates the subset of the SSPI appliance IAM API
 // (POST /sspi/iam/reset-password, POST /sspi/iam/change-password) needed to
@@ -35,7 +55,7 @@ func newUserPasswordMockServer(t *testing.T) *httptest.Server {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -43,8 +63,9 @@ func newUserPasswordMockServer(t *testing.T) *httptest.Server {
 func testUnitUserPasswordAdminResetConfig(host string) string {
 	return testUnitSSPIProviderConfig(host) + `
 resource "sspi_user_password" "test" {
-  username     = "admin"
-  new_password = "N3wP@ssw0rd!"
+  username         = "admin"
+  new_password     = "N3wP@ssw0rd!"
+  password_version = 1
 }
 `
 }
@@ -72,6 +93,8 @@ func TestUnitUserPasswordResource_AdminReset(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("sspi_user_password.test", "id", "pwd-reset-admin"),
 					resource.TestCheckResourceAttr("sspi_user_password.test", "username", "admin"),
+					resource.TestCheckNoResourceAttr("sspi_user_password.test", "new_password"),
+					testCheckStateHasNoSecrets("N3wP@ssw0rd!"),
 				),
 			},
 		},
@@ -91,6 +114,9 @@ func TestUnitUserPasswordResource_SelfChange(t *testing.T) {
 				Config: testUnitUserPasswordSelfChangeConfig(srv.URL),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("sspi_user_password.test", "id", "pwd-change"),
+					resource.TestCheckNoResourceAttr("sspi_user_password.test", "new_password"),
+					resource.TestCheckNoResourceAttr("sspi_user_password.test", "current_password"),
+					testCheckStateHasNoSecrets("N3wP@ssw0rd!", "Old-P@ssw0rd!"),
 				),
 			},
 		},

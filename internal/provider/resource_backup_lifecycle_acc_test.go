@@ -24,7 +24,7 @@ const (
 	accBackupPassphraseEnv = "SSP_TEST_BACKUP_PASSPHRASE"
 	accBackupSSHKeyEnv     = "SSP_TEST_BACKUP_SSH_PUBLIC_KEY"
 
-	// accAllowRestoreEnv gates TestAccRestoreResource: a restore rolls the
+	// accAllowRestoreEnv gates testAccRestoreResource: a restore rolls the
 	// appliance back to the backup's state.
 	accAllowRestoreEnv = "SSP_TEST_ALLOW_RESTORE"
 )
@@ -113,21 +113,21 @@ resource "sspi_restore" "test" {
 }
 `
 
-// TestAccBackupLifecycle runs against a REAL SSPI appliance and covers
+// testAccBackupLifecycle runs against a REAL SSPI appliance and covers
 // sspi_installer_backup_config -> sspi_backup ->
 // sspi_installer_recurring_backup_config (create, update, import).
 //
 // Things to know before running it:
 //   - Terraform destroy of these resources is state-only: the API has no
 //     DELETE for the backup config, the recurring config, or a backup, so
-//     there is deliberately no CheckDestroy. The test leaves the backup
+//     CheckDestroy asserts the two configs are still on the appliance. The test leaves the backup
 //     config, the recurring config and one backup on the appliance. It
 //     overwrites any existing backup config, so use a disposable lab.
 //   - The appliance refuses a backup with 409 (error 972088) while any
 //     bundle upload is in progress; wait for uploads to finish first.
 //   - sspi_backup polls to a terminal state, so the step returns only once
 //     the backup is SUCCESS (or fails).
-func TestAccBackupLifecycle(t *testing.T) {
+func testAccBackupLifecycle(t *testing.T) {
 	cfg := newBackupAccConfig()
 	const (
 		cfgRes = "sspi_installer_backup_config.test"
@@ -138,6 +138,13 @@ func TestAccBackupLifecycle(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccBackupPreCheck(t, cfg) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		// Destroy is state-only for the backup config and the recurring config
+		// (no DELETE API), so assert both are still on the appliance. A backup
+		// record is not checked here; testAccBackupResource does that.
+		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+			testAccBackupConfigRetained,
+			testAccCheckRecurringBackupRetained,
+		),
 		Steps: []resource.TestStep{
 			// Create the backup config, trigger a manual backup, then enable
 			// an INTERVAL recurring backup.
@@ -199,10 +206,10 @@ func TestAccBackupLifecycle(t *testing.T) {
 	})
 }
 
-// TestAccBackupConfigTrailingSlashRejected checks plan-time validation
+// testAccBackupConfigTrailingSlashRejected checks plan-time validation
 // against a real provider build; it needs no appliance connectivity beyond
 // the provider block, since validation fails before any API call.
-func TestAccBackupConfigTrailingSlashRejected(t *testing.T) {
+func testAccBackupConfigTrailingSlashRejected(t *testing.T) {
 	cfg := newBackupAccConfig()
 	cfg.Location = "/home/worker/"
 	if cfg.Server == "" {
@@ -221,23 +228,23 @@ func TestAccBackupConfigTrailingSlashRejected(t *testing.T) {
 	})
 }
 
-// TestAccRestoreResource restores the appliance from a backup this test
+// testAccRestoreResource restores the appliance from a backup this test
 // creates itself. Restore is destructive (the appliance reverts to the
-// backup's state), so it is skipped unless SSP_TEST_ALLOW_RESTORE=true.
+// backup's state), so it is skipped if SSP_TEST_ALLOW_RESTORE is set to a non-true value.
 // The recurring config is deliberately left out: enabling it makes the
 // appliance scheduler start a backup immediately, and a restore started
 // while that runs is refused with 409 (error 972022).
 // sspi_restore is an immutable record: Delete is state-only and any change
 // to backup_id forces replacement.
-func TestAccRestoreResource(t *testing.T) {
+func testAccRestoreResource(t *testing.T) {
 	cfg := newBackupAccConfig()
 	const resRestore = "sspi_restore.test"
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccBackupPreCheck(t, cfg)
-			if os.Getenv(accAllowRestoreEnv) != "true" {
-				t.Skipf("%s must be \"true\" to run this test: it restores the target SSPI appliance (SSPI_HOST) from a backup", accAllowRestoreEnv)
+			if !testAccOptIn(accAllowRestoreEnv) {
+				t.Skipf("%s is set to a value other than \"true\", so this test is off: it restores the target SSPI appliance (SSPI_HOST) from a backup", accAllowRestoreEnv)
 			}
 		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

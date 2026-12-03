@@ -38,9 +38,11 @@ Manages a Security Service Platform (SSP) or Avi Operations instance deployment.
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `addon_ids` (List of String) The add-ons to attach to the platform.
-- `admin_password` (String, Sensitive) The admin user password for the platform. If unset, the platform default is used.
-- `audit_password` (String, Sensitive) The audit user password for the platform. If unset, the platform default is used.
+- `admin_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The admin user password for the platform. If unset, the platform default is used. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot detect a change to a write-only value; change `password_version` to re-apply it.
+- `audit_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The audit user password for the platform. If unset, the platform default is used. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot detect a change to a write-only value; change `password_version` to re-apply it.
 - `cluster_name` (String) The vSphere cluster name.
 - `controller_count` (Number) The number of controller nodes. Valid range depends on `form_factor`/`ssp_type`.
 - `datacenter_name` (String) The vSphere datacenter name.
@@ -48,6 +50,7 @@ Manages a Security Service Platform (SSP) or Avi Operations instance deployment.
 - `enable_resource_reservation` (Boolean) Whether CPU and memory resources for the instance should be reserved at the resource pool level.
 - `force_delete` (Boolean) When `true`, deletion passes `action=force_delete`, bypassing graceful teardown steps and forcibly deleting the platform deployment and database records, ignoring standard cleanup failures. Has no effect other than on `Delete`.
 - `network` (String) The name of the virtual switch for platform cluster nodes.
+- `password_version` (Number) Arbitrary value that triggers an update when it changes. Bump it whenever `admin_password` or `audit_password` is rotated.
 - `portgroup_name` (String) The portgroup name used for platform cluster nodes.
 - `precheck_only` (Boolean) When `true`, only the deployment precheck is run (`desired_state = PRECHECK_ONLY`): the configuration is saved and validated (DNS, NTP, network, vCenter, and so on) but nothing is deployed. Changing it to `false` (or removing it) on an existing precheck-only platform starts the deployment (`CONTINUE`) with the saved configuration. Defaults to `false`, which runs the precheck and the deployment.
 - `preserve_addons` (Boolean) Whether to retain compatible add-ons across instance upgrades.

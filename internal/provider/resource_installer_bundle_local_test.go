@@ -73,7 +73,7 @@ func newBundleLocalMockServer(t *testing.T) *httptest.Server {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

@@ -97,7 +97,7 @@ func newLdapIdentitySourceMockServer(t *testing.T, connectivityResult map[string
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -139,6 +139,8 @@ func TestUnitLdapIdentitySourceResource(t *testing.T) {
 					resource.TestCheckResourceAttr("sspi_ldap_identity_source.test", "base_dn", "dc=corp,dc=local"),
 					resource.TestCheckResourceAttr("sspi_ldap_identity_source.test", "ldap_type", "ACTIVE_DIRECTORY"),
 					resource.TestCheckResourceAttr("sspi_ldap_identity_source.test", "certificates.#", "1"),
+					resource.TestCheckNoResourceAttr("sspi_ldap_identity_source.test", "password"),
+					testCheckStateHasNoSecrets("s3cr3t"),
 				),
 			},
 			// Update: change base_dn; requires the mock's PUT handler to
@@ -159,6 +161,8 @@ resource "sspi_ldap_identity_source" "test" {
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("sspi_ldap_identity_source.test", "base_dn", "dc=corp,dc=local,dc=updated"),
+					resource.TestCheckNoResourceAttr("sspi_ldap_identity_source.test", "password"),
+					testCheckStateHasNoSecrets("s3cr3t"),
 				),
 			},
 		},

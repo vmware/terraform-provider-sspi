@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// TestAccBundleRemoteResource exercises sspi_installer_bundle_remote's
+// testAccBundleRemoteResource exercises sspi_installer_bundle_remote's
 // Create -> Read -> Import -> Destroy lifecycle against a REAL SSPI
 // appliance. The appliance itself downloads the bundle, so the URL must be
 // reachable from the appliance without authentication.
@@ -25,7 +25,7 @@ import (
 //
 // Importing a bundle into the Depot is slow for real bundles and is deleted
 // again at the end of the test, so run it only against a disposable lab.
-func TestAccBundleRemoteResource(t *testing.T) {
+func testAccBundleRemoteResource(t *testing.T) {
 	resourceName := "sspi_installer_bundle_remote.test"
 	bundleURL := os.Getenv("SSP_TEST_BUNDLE_URL")
 
@@ -33,7 +33,7 @@ func TestAccBundleRemoteResource(t *testing.T) {
 		PreCheck: func() {
 			testAccPreCheck(t)
 			if bundleURL == "" {
-				t.Skip("SSP_TEST_BUNDLE_URL must be set to run TestAccBundleRemoteResource")
+				t.Skip("SSP_TEST_BUNDLE_URL must be set to run testAccBundleRemoteResource")
 			}
 		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -67,10 +67,10 @@ func TestAccBundleRemoteResource(t *testing.T) {
 	})
 }
 
-// TestAccBundleRemoteResource_ImportFailed verifies a bundle URL the
+// testAccBundleRemoteResource_ImportFailed verifies a bundle URL the
 // appliance cannot import surfaces as an error from Create rather than a
 // hang or a half-created resource. Needs only a reachable appliance.
-func TestAccBundleRemoteResource_ImportFailed(t *testing.T) {
+func testAccBundleRemoteResource_ImportFailed(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -85,7 +85,7 @@ func TestAccBundleRemoteResource_ImportFailed(t *testing.T) {
 	})
 }
 
-// TestAccBundleLocalResource exercises sspi_installer_bundle_local's
+// testAccBundleLocalResource exercises sspi_installer_bundle_local's
 // Create -> Read -> Import -> Destroy lifecycle against a REAL SSPI
 // appliance, streaming a real bundle file through the (long-timeout) upload
 // client.
@@ -93,7 +93,7 @@ func TestAccBundleRemoteResource_ImportFailed(t *testing.T) {
 // Required env vars (the test is skipped if unset):
 //   - SSP_TEST_BUNDLE_FILE: path to a valid bundle file on the machine
 //     running the test. Bundles can be many GB; expect a long upload.
-func TestAccBundleLocalResource(t *testing.T) {
+func testAccBundleLocalResource(t *testing.T) {
 	resourceName := "sspi_installer_bundle_local.test"
 	bundleFile := os.Getenv("SSP_TEST_BUNDLE_FILE")
 
@@ -101,7 +101,7 @@ func TestAccBundleLocalResource(t *testing.T) {
 		PreCheck: func() {
 			testAccPreCheck(t)
 			if bundleFile == "" {
-				t.Skip("SSP_TEST_BUNDLE_FILE must be set to run TestAccBundleLocalResource")
+				t.Skip("SSP_TEST_BUNDLE_FILE must be set to run testAccBundleLocalResource")
 			}
 			if _, err := os.Stat(bundleFile); err != nil {
 				t.Skipf("SSP_TEST_BUNDLE_FILE %q is not readable: %s", bundleFile, err)

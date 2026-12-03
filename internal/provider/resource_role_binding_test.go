@@ -51,7 +51,7 @@ func newRoleBindingMockServer(t *testing.T, seed ...map[string]any) *httptest.Se
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		filter := r.URL.Query().Get("user_name")
-		results := []map[string]any{}
+		results := make([]map[string]any, 0) // non-nil so it encodes as [] not null
 		for _, b := range m.bindings {
 			if filter == "" || strings.Contains(b["entity_name"].(string), filter) {
 				results = append(results, b)
@@ -115,7 +115,7 @@ func newRoleBindingMockServer(t *testing.T, seed ...map[string]any) *httptest.Se
 		w.WriteHeader(http.StatusOK)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

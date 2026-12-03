@@ -74,7 +74,7 @@ func newUpgradeMockServer(t *testing.T) *httptest.Server {
 		writeJSON(w, http.StatusAccepted, map[string]any{"id": "upgrade-op-1", "status_url": "/sspi/upgrade/status"})
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

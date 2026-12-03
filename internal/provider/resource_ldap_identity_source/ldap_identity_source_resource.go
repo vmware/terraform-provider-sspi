@@ -45,16 +45,17 @@ type LdapIdentitySourceResource struct {
 
 // LdapIdentitySourceResourceModel describes the resource data model.
 type LdapIdentitySourceResourceModel struct {
-	ID           types.String `tfsdk:"id"`
-	Domain       types.String `tfsdk:"domain"`
-	Server       types.String `tfsdk:"server"`
-	Port         types.Int64  `tfsdk:"port"`
-	AdminDN      types.String `tfsdk:"admin_dn"`
-	Password     types.String `tfsdk:"password"`
-	BaseDN       types.String `tfsdk:"base_dn"`
-	VerifySSL    types.Bool   `tfsdk:"verify_ssl"`
-	LdapType     types.String `tfsdk:"ldap_type"`
-	Certificates types.List   `tfsdk:"certificates"`
+	ID              types.String `tfsdk:"id"`
+	Domain          types.String `tfsdk:"domain"`
+	Server          types.String `tfsdk:"server"`
+	Port            types.Int64  `tfsdk:"port"`
+	AdminDN         types.String `tfsdk:"admin_dn"`
+	Password        types.String `tfsdk:"password"`
+	PasswordVersion types.Int64  `tfsdk:"password_version"`
+	BaseDN          types.String `tfsdk:"base_dn"`
+	VerifySSL       types.Bool   `tfsdk:"verify_ssl"`
+	LdapType        types.String `tfsdk:"ldap_type"`
+	Certificates    types.List   `tfsdk:"certificates"`
 }
 
 func (r *LdapIdentitySourceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -91,10 +92,15 @@ func (r *LdapIdentitySourceResource) Schema(ctx context.Context, req resource.Sc
 				MarkdownDescription: "The Distinguished Name of the LDAP administrator.",
 				Required:            true,
 			},
+			"password_version": schema.Int64Attribute{
+				MarkdownDescription: "Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to " +
+					"the write-only `password` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.",
+				Optional: true,
+			},
 			"password": schema.StringAttribute{
 				MarkdownDescription: "The password for the LDAP administrator.",
 				Required:            true,
-				Sensitive:           true,
+				WriteOnly:           true,
 			},
 			"base_dn": schema.StringAttribute{
 				MarkdownDescription: "The Base Distinguished Name for LDAP searches.",
@@ -162,6 +168,12 @@ func (r *LdapIdentitySourceResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Creating SSPI LDAP Identity Source")
 
 	port := int64(636)
@@ -216,6 +228,8 @@ func (r *LdapIdentitySourceResource) Create(ctx context.Context, req resource.Cr
 		data.LdapType = types.StringValue(string(body.LdapType))
 	}
 
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -345,6 +359,12 @@ func (r *LdapIdentitySourceResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Updating SSPI LDAP Identity Source", map[string]any{"id": data.ID.ValueString()})
 
 	port := int64(636)
@@ -409,6 +429,8 @@ func (r *LdapIdentitySourceResource) Update(ctx context.Context, req resource.Up
 		data.LdapType = types.StringValue(string(body.LdapType))
 	}
 
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

@@ -117,10 +117,20 @@ func testAccHTTPSetup() (string, *http.Client, func(context.Context, *http.Reque
 // so it requires this explicit opt-in rather than running unconditionally.
 const allowDestroyExistingEnvVar = "SSP_TEST_ALLOW_DESTROY_EXISTING"
 
+// testAccOptIn reports whether the opt-in switch name is on. The tests run on
+// the lab, so every switch defaults to true and needs no environment variable;
+// set it to anything else (for example false) to skip the test on an appliance
+// where it must not run. An empty value counts as unset: CI passes
+// unconfigured repository variables as empty strings.
+func testAccOptIn(name string) bool {
+	v := os.Getenv(name)
+	return v == "" || v == "true"
+}
+
 func testAccRequireAllowDestroyExisting(t *testing.T) {
 	t.Helper()
-	if os.Getenv(allowDestroyExistingEnvVar) != "true" {
-		t.Skipf("%s must be set to \"true\" to run this test: it deletes any pre-existing sspi_platform/sspi_vsphere_provider "+
+	if !testAccOptIn(allowDestroyExistingEnvVar) {
+		t.Skipf("%s is set to a value other than \"true\", so this test is off: it deletes any pre-existing sspi_platform/sspi_vsphere_provider "+
 			"on the target SSPI appliance (SSPI_HOST) before creating its own", allowDestroyExistingEnvVar)
 	}
 }
@@ -157,6 +167,19 @@ func testAccDeleteExistingPlatforms(t *testing.T) {
 		if err != nil {
 			t.Fatalf("deleting pre-existing platform %s: %s", id, err)
 		}
+		if delResp.StatusCode() == http.StatusConflict || delResp.StatusCode() == http.StatusPreconditionFailed {
+			// A leftover from an earlier run (for example a backup of the
+			// platform stuck IN_PROGRESS, error 972149, or a site still
+			// onboarded on the platform, 412 / error 203029) refuses the
+			// graceful delete. This is cleanup of something about to be replaced, so
+			// retry with the documented force_delete override.
+			t.Logf("graceful delete of platform %s refused (%s); retrying with action=force_delete", id, string(delResp.Body))
+			force := api_client.ForceDelete
+			delResp, err = client.DeletePlatformWithResponse(ctx, id, &api_client.DeletePlatformParams{Action: &force})
+			if err != nil {
+				t.Fatalf("force-deleting pre-existing platform %s: %s", id, err)
+			}
+		}
 		switch delResp.StatusCode() {
 		case http.StatusOK, http.StatusAccepted, http.StatusNoContent, http.StatusNotFound:
 		default:
@@ -167,9 +190,10 @@ func testAccDeleteExistingPlatforms(t *testing.T) {
 		for {
 			getResp, err := client.GetPlatformConfigWithResponse(ctx, id)
 			if err != nil {
-				t.Fatalf("polling deletion of pre-existing platform %s: %s", id, err)
-			}
-			if getResp.StatusCode() == http.StatusNotFound {
+				// A slow or briefly dropped connection must not abort a
+				// delete the appliance is still carrying out: retry until the deadline.
+				t.Logf("polling deletion of pre-existing platform %s: %s (retrying)", id, err)
+			} else if getResp.StatusCode() == http.StatusNotFound {
 				break
 			}
 			if time.Now().After(deadline) {
@@ -225,9 +249,8 @@ func testAccDeleteExistingVsphereProviders(t *testing.T) {
 		for {
 			getResp, err := client.GetVsphereProviderWithResponse(ctx, id)
 			if err != nil {
-				t.Fatalf("polling deletion of pre-existing vSphere provider %s: %s", id, err)
-			}
-			if getResp.StatusCode() == http.StatusNotFound {
+				t.Logf("polling deletion of pre-existing vSphere provider %s: %s (retrying)", id, err)
+			} else if getResp.StatusCode() == http.StatusNotFound {
 				break
 			}
 			if time.Now().After(deadline) {

@@ -38,15 +38,16 @@ type BackupConfigResource struct {
 }
 
 type BackupConfigResourceModel struct {
-	ID             types.String `tfsdk:"id"`
-	ServerAddress  types.String `tfsdk:"server_address"`
-	Protocol       types.String `tfsdk:"protocol"`
-	Port           types.Int64  `tfsdk:"port"`
-	Username       types.String `tfsdk:"username"`
-	Password       types.String `tfsdk:"password"`
-	SSHPublicKey   types.String `tfsdk:"ssh_public_key"`
-	BackupLocation types.String `tfsdk:"backup_location"`
-	Passphrase     types.String `tfsdk:"passphrase"`
+	ID                 types.String `tfsdk:"id"`
+	ServerAddress      types.String `tfsdk:"server_address"`
+	Protocol           types.String `tfsdk:"protocol"`
+	Port               types.Int64  `tfsdk:"port"`
+	Username           types.String `tfsdk:"username"`
+	Password           types.String `tfsdk:"password"`
+	SSHPublicKey       types.String `tfsdk:"ssh_public_key"`
+	BackupLocation     types.String `tfsdk:"backup_location"`
+	Passphrase         types.String `tfsdk:"passphrase"`
+	CredentialsVersion types.Int64  `tfsdk:"credentials_version"`
 }
 
 func (r *BackupConfigResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -80,10 +81,15 @@ func (r *BackupConfigResource) Schema(ctx context.Context, req resource.SchemaRe
 				MarkdownDescription: "The username for SFTP authentication.",
 				Required:            true,
 			},
+			"credentials_version": schema.Int64Attribute{
+				MarkdownDescription: "Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to " +
+					"the write-only `password` and `passphrase` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.",
+				Optional: true,
+			},
 			"password": schema.StringAttribute{
 				MarkdownDescription: "The password for SFTP authentication.",
 				Required:            true,
-				Sensitive:           true,
+				WriteOnly:           true,
 			},
 			"ssh_public_key": schema.StringAttribute{
 				MarkdownDescription: "The SSH public host key of the SFTP server.",
@@ -102,7 +108,7 @@ func (r *BackupConfigResource) Schema(ctx context.Context, req resource.SchemaRe
 					"`PUT /sspi/backup/config` API rejects requests without one " +
 					"(`\"Passphrase can not be empty.\"`) — required here to match observed live behavior.",
 				Required:  true,
-				Sensitive: true,
+				WriteOnly: true,
 			},
 		},
 	}
@@ -145,6 +151,13 @@ func (r *BackupConfigResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("passphrase"), &data.Passphrase)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Creating SSPI Backup Configuration")
 
 	r.saveBackupConfig(ctx, &data, &resp.Diagnostics)
@@ -153,6 +166,9 @@ func (r *BackupConfigResource) Create(ctx context.Context, req resource.CreateRe
 	}
 
 	data.ID = types.StringValue("singleton")
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
+	data.Passphrase = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -273,6 +289,13 @@ func (r *BackupConfigResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &data.Password)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("passphrase"), &data.Passphrase)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Updating SSPI Backup Configuration")
 
 	r.saveBackupConfig(ctx, &data, &resp.Diagnostics)
@@ -281,6 +304,9 @@ func (r *BackupConfigResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	data.ID = types.StringValue("singleton")
+	// Never persist write-only secrets.
+	data.Password = types.StringNull()
+	data.Passphrase = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

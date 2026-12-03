@@ -76,7 +76,7 @@ func newBundleRemoteMockServer(t *testing.T, finalStatus string) *httptest.Serve
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

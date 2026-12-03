@@ -28,7 +28,16 @@ import (
 var (
 	restorePollInterval = 15 * time.Second
 	restorePollTimeout  = 90 * time.Minute
+
+	// After a restore reports SUCCESS the appliance restarts its auth
+	// service, and API calls answer 401 for a short while. Create waits for
+	// restoreSettleReads consecutive answered status reads, restoreSettleInterval
+	// apart, so the next call (for example a refresh) does not hit that window.
+	restoreSettleInterval = 5 * time.Second
+	restoreSettleTimeout  = 5 * time.Minute
 )
+
+const restoreSettleReads = 3
 
 var (
 	_ resource.Resource              = &RestoreResource{}
@@ -257,6 +266,7 @@ func (r *RestoreResource) waitForRestoreComplete(ctx context.Context, restoreID 
 			lastStatus = statusResp.JSON200
 			switch statusResp.JSON200.Status {
 			case api_client.BackupRestoreStatusSUCCESS:
+				r.waitForAPISettled(ctx, restoreID)
 				return lastStatus, nil
 			case api_client.BackupRestoreStatusFAILED, api_client.BackupRestoreStatusCOMPLETEDWITHERRORS:
 				return lastStatus, fmt.Errorf("restore failed with status: %s", statusResp.JSON200.Status)
@@ -267,6 +277,27 @@ func (r *RestoreResource) waitForRestoreComplete(ctx context.Context, restoreID 
 		case <-ctx.Done():
 			return lastStatus, ctx.Err()
 		case <-time.After(restorePollInterval):
+		}
+	}
+}
+
+// waitForAPISettled returns once the restore status endpoint has answered 200
+// restoreSettleReads times in a row, or after restoreSettleTimeout. It never
+// fails: the restore itself already succeeded.
+func (r *RestoreResource) waitForAPISettled(ctx context.Context, restoreID string) {
+	deadline := time.Now().Add(restoreSettleTimeout)
+	ok := 0
+	for ok < restoreSettleReads && time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(restoreSettleInterval):
+		}
+		resp, err := r.client.GetRestoreStatusWithResponse(ctx, restoreID)
+		if err == nil && resp.StatusCode() == 200 {
+			ok++
+		} else {
+			ok = 0
 		}
 	}
 }

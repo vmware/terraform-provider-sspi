@@ -38,9 +38,10 @@ var platformLcmMu sync.Mutex
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_ resource.Resource                = &PlatformResource{}
-	_ resource.ResourceWithConfigure   = &PlatformResource{}
-	_ resource.ResourceWithImportState = &PlatformResource{}
+	_ resource.Resource                   = &PlatformResource{}
+	_ resource.ResourceWithValidateConfig = &PlatformResource{}
+	_ resource.ResourceWithConfigure      = &PlatformResource{}
+	_ resource.ResourceWithImportState    = &PlatformResource{}
 )
 
 // platformPollInterval and platformPollTimeout are vars, not consts, so unit
@@ -98,6 +99,7 @@ type PlatformResourceModel struct {
 	SspBundleVersion          types.String `tfsdk:"ssp_bundle_version"`
 	AdminPassword             types.String `tfsdk:"admin_password"`
 	AuditPassword             types.String `tfsdk:"audit_password"`
+	PasswordVersion           types.Int64  `tfsdk:"password_version"`
 	Status                    types.String `tfsdk:"status"`
 	WorkerCount               types.Int64  `tfsdk:"worker_count"`
 	ControllerCount           types.Int64  `tfsdk:"controller_count"`
@@ -324,14 +326,23 @@ func (r *PlatformResource) Schema(ctx context.Context, req resource.SchemaReques
 				},
 			},
 			"admin_password": schema.StringAttribute{
-				MarkdownDescription: "The admin user password for the platform. If unset, the platform default is used.",
-				Optional:            true,
-				Sensitive:           true,
+				MarkdownDescription: "The admin user password for the platform. If unset, the platform default is used. " +
+					"Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot " +
+					"detect a change to a write-only value; change `password_version` to re-apply it.",
+				Optional:  true,
+				WriteOnly: true,
 			},
 			"audit_password": schema.StringAttribute{
-				MarkdownDescription: "The audit user password for the platform. If unset, the platform default is used.",
-				Optional:            true,
-				Sensitive:           true,
+				MarkdownDescription: "The audit user password for the platform. If unset, the platform default is used. " +
+					"Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot " +
+					"detect a change to a write-only value; change `password_version` to re-apply it.",
+				Optional:  true,
+				WriteOnly: true,
+			},
+			"password_version": schema.Int64Attribute{
+				MarkdownDescription: "Arbitrary value that triggers an update when it changes. Bump it whenever " +
+					"`admin_password` or `audit_password` is rotated.",
+				Optional: true,
 			},
 			"force_delete": schema.BoolAttribute{
 				MarkdownDescription: "When `true`, deletion passes `action=force_delete`, bypassing graceful teardown " +
@@ -715,6 +726,13 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("admin_password"), &data.AdminPassword)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("audit_password"), &data.AuditPassword)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Creating SSP Platform instance")
 
 	platformLcmMu.Lock()
@@ -794,6 +812,9 @@ func (r *PlatformResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	tflog.Trace(ctx, "Created SSP Platform instance", map[string]any{"id": data.ID.ValueString()})
+	// Never persist write-only secrets.
+	data.AdminPassword = types.StringNull()
+	data.AuditPassword = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -965,6 +986,13 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	// Write-only values are null in the plan; read them from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("admin_password"), &data.AdminPassword)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("audit_password"), &data.AuditPassword)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	tflog.Debug(ctx, "Updating SSP Platform instance", map[string]any{"id": data.ID.ValueString()})
 
 	platformLcmMu.Lock()
@@ -1061,6 +1089,9 @@ func (r *PlatformResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	// Never persist write-only secrets.
+	data.AdminPassword = types.StringNull()
+	data.AuditPassword = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -1140,4 +1171,22 @@ func (r *PlatformResource) Delete(ctx context.Context, req resource.DeleteReques
 
 func (r *PlatformResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// ValidateConfig rejects password_version without a password to apply: the
+// version only exists to re-trigger an update of the write-only passwords.
+func (r *PlatformResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var version types.Int64
+	var admin, audit types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password_version"), &version)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("admin_password"), &admin)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("audit_password"), &audit)...)
+	if resp.Diagnostics.HasError() || version.IsNull() || version.IsUnknown() {
+		return
+	}
+	if admin.IsNull() && audit.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("password_version"),
+			"password_version requires a password",
+			"password_version is only meaningful together with admin_password and/or audit_password.")
+	}
 }

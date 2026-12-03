@@ -52,10 +52,10 @@ func TestWaitForOverallStatus_MultiIteration(t *testing.T) {
 			"upgrade_steps":   []any{},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
@@ -99,10 +99,10 @@ func TestWaitForPrechecksComplete_MultiIteration(t *testing.T) {
 			"upgrade_steps": []any{},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
@@ -136,10 +136,10 @@ func TestWaitForOverallStatus_Timeout(t *testing.T) {
 			"upgrade_steps":   []any{},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
@@ -176,10 +176,10 @@ func TestTriggerUpgrade_RetryAfterFailed(t *testing.T) {
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "op-1"})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
@@ -225,10 +225,10 @@ func TestTriggerUpgrade_PrechecksFailedAbortsBeforeContinue(t *testing.T) {
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "op-1"})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
@@ -269,10 +269,10 @@ func TestTriggerUpgrade_DirectStartWithoutPrechecks(t *testing.T) {
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "op-1"})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := upgrade_client.NewClientWithResponses(srv.URL)
+	client, err := upgrade_client.NewClientWithResponses(srv.URL, upgrade_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create upgrade client: %s", err)
 	}
