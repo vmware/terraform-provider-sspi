@@ -51,10 +51,10 @@ func TestWaitForProviderStatus_ConnectedWithNotStartedWorkflow(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -85,10 +85,10 @@ func TestWaitForProviderStatus_MultiIteration(t *testing.T) {
 			"workflow_results":  map[string]any{"display_name": "vCenter Update Workflow", "state": state},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -116,10 +116,10 @@ func TestWaitForProviderStatus_NotConnected(t *testing.T) {
 			"workflow_results":  map[string]any{"display_name": "vCenter Update Workflow", "state": "COMPLETED"},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}

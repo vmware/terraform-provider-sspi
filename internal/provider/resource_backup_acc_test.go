@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// TestAccBackupResource exercises sspi_backup against a REAL SSPI appliance:
+// testAccBackupResource exercises sspi_backup against a REAL SSPI appliance:
 // it triggers actual on-demand FULL_BACKUP jobs (POST /sspi/backup) and waits
 // for each to reach SUCCESS (GET /sspi/backup/status/{id}).
 //
@@ -30,7 +30,7 @@ import (
 //     only drops them from state; the records remain on the appliance (see
 //     testAccCheckBackupRecordRetained).
 //   - sspi_backup has no ImportState, so there is no import step.
-func TestAccBackupResource(t *testing.T) {
+func testAccBackupResource(t *testing.T) {
 	resourceName := "sspi_backup.test"
 	var firstID string
 
@@ -44,13 +44,13 @@ func TestAccBackupResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			// Create + Read: trigger the backup and poll it to SUCCESS.
 			{
-				Config: testAccBackupResourceConfig("tf-acc-test-backup", "created by TestAccBackupResource"),
+				Config: testAccBackupResourceConfig("tf-acc-test-backup", "created by testAccBackupResource"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "backup_type", "FULL_BACKUP"),
 					resource.TestCheckResourceAttr(resourceName, "action", "BACKUP"),
 					resource.TestCheckResourceAttr(resourceName, "name", "tf-acc-test-backup"),
-					resource.TestCheckResourceAttr(resourceName, "description", "created by TestAccBackupResource"),
+					resource.TestCheckResourceAttr(resourceName, "description", "created by testAccBackupResource"),
 					resource.TestCheckResourceAttr(resourceName, "status", "SUCCESS"),
 					resource.TestCheckResourceAttr(resourceName, "progress", "100"),
 					testAccCaptureResourceID(resourceName, &firstID),
@@ -59,7 +59,7 @@ func TestAccBackupResource(t *testing.T) {
 			// Re-applying the same config must be a no-op: Read refreshes
 			// status/progress but must not trigger another backup.
 			{
-				Config: testAccBackupResourceConfig("tf-acc-test-backup", "created by TestAccBackupResource"),
+				Config: testAccBackupResourceConfig("tf-acc-test-backup", "created by testAccBackupResource"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectEmptyPlan(),
@@ -70,7 +70,7 @@ func TestAccBackupResource(t *testing.T) {
 			// run a brand-new backup job with a different ID, since the
 			// resource has no Update.
 			{
-				Config: testAccBackupResourceConfig("tf-acc-test-backup-2", "created by TestAccBackupResource"),
+				Config: testAccBackupResourceConfig("tf-acc-test-backup-2", "created by testAccBackupResource"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionReplace),
@@ -97,11 +97,11 @@ func TestAccBackupResource(t *testing.T) {
 	})
 }
 
-// TestAccBackupResource_InvalidBackupType confirms the backup_type validator
+// testAccBackupResource_InvalidBackupType confirms the backup_type validator
 // rejects anything but FULL_BACKUP at plan time, before any API call. It needs
 // no appliance configuration so it is safe to run anywhere, but still goes
 // through testAccPreCheck to follow the other acceptance tests.
-func TestAccBackupResource_InvalidBackupType(t *testing.T) {
+func testAccBackupResource_InvalidBackupType(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -156,7 +156,7 @@ func testAccRequireBackupConfigured(t *testing.T) {
 	}
 	if resp.JSON200 == nil || resp.JSON200.ServerAddress == "" {
 		t.Skip("no backup target is configured on the SSPI appliance (sspi_installer_backup_config); " +
-			"configure one first, TestAccBackupResource will not overwrite it")
+			"configure one first, testAccBackupResource will not overwrite it")
 	}
 }
 

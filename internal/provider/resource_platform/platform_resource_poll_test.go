@@ -53,10 +53,10 @@ func TestWaitForWorkflow_MultiIteration(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -90,10 +90,10 @@ func TestWaitForWorkflow_Failure(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -136,10 +136,10 @@ func TestWaitForWorkflow_JobFailureWithoutTerminalState(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -193,10 +193,10 @@ func TestWaitForWorkflow_FailureBehindNotStartedPlaceholder(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -229,10 +229,10 @@ func TestWaitForWorkflow_Timeout(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}
@@ -262,10 +262,10 @@ func TestWaitForPrecheck_CompletesBeforeDeployment(t *testing.T) {
 			},
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 
-	client, err := api_client.NewClientWithResponses(srv.URL)
+	client, err := api_client.NewClientWithResponses(srv.URL, api_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create api client: %s", err)
 	}

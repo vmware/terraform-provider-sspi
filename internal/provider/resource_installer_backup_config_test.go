@@ -69,7 +69,7 @@ func newBackupConfigMockServer(t *testing.T) *httptest.Server {
 		writeJSON(w, http.StatusOK, cfg)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -112,6 +112,9 @@ func TestUnitBackupConfigResource(t *testing.T) {
 					resource.TestCheckResourceAttr("sspi_installer_backup_config.test", "server_address", "sftp.corp.local"),
 					resource.TestCheckResourceAttr("sspi_installer_backup_config.test", "username", "backupuser"),
 					resource.TestCheckResourceAttr("sspi_installer_backup_config.test", "backup_location", "/backups"),
+					resource.TestCheckNoResourceAttr("sspi_installer_backup_config.test", "password"),
+					resource.TestCheckNoResourceAttr("sspi_installer_backup_config.test", "passphrase"),
+					testCheckStateHasNoSecrets("backuppass", "s3cr3t-passphrase"),
 				),
 			},
 			// Update: change server_address; requires the mock's PUT handler
@@ -120,6 +123,9 @@ func TestUnitBackupConfigResource(t *testing.T) {
 				Config: testUnitBackupConfigConfig(srv.URL, "sftp2.corp.local"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("sspi_installer_backup_config.test", "server_address", "sftp2.corp.local"),
+					resource.TestCheckNoResourceAttr("sspi_installer_backup_config.test", "password"),
+					resource.TestCheckNoResourceAttr("sspi_installer_backup_config.test", "passphrase"),
+					testCheckStateHasNoSecrets("backuppass", "s3cr3t-passphrase"),
 				),
 			},
 		},

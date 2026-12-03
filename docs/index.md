@@ -77,8 +77,10 @@ resource "sspi_platform" "ssp_cluster" {
 
 ### Optional
 
+- `ca_certificate` (String) PEM-encoded CA certificate (or the appliance's own self-signed certificate, to pin it) used instead of the system roots to verify the SSPI appliance. Conflicts with `ca_certificate_file`.
+- `ca_certificate_file` (String) Path to a PEM file holding the CA certificate used to verify the SSPI appliance. Can be specified with the `SSPI_CA_CERT_FILE` environment variable. Conflicts with `ca_certificate`.
 - `endpoint` (String) The API endpoint of the SSPI appliance. Can be specified with the `SSPI_ENDPOINT` environment variable.
 - `host` (String) The base URL/host of the SSPI appliance. Can be specified with the `SSPI_HOST` environment variable.
-- `insecure` (Boolean) Allow insecure TLS connections to the SSPI appliance. Can be specified with the `SSPI_INSECURE` environment variable. Defaults to false.
+- `insecure` (Boolean) Skip TLS certificate verification for the SSPI appliance, which exposes the credentials to man-in-the-middle attacks; a warning is emitted. Prefer `ca_certificate` or `ca_certificate_file`. Cannot be combined with them. Can be specified with the `SSPI_INSECURE` environment variable. Defaults to false.
 - `password` (String, Sensitive) The local administrator password for SSPI. Can be specified with the `SSPI_PASSWORD` environment variable.
 - `username` (String) The local administrator username for SSPI. Must hold the `enterprise_admin` role — nearly every `sspi_*` write requires it (alone, or paired with `auditor`); `auditor`/`security_op` alone can only read via `data.sspi_*`, and will get an HTTP 403 on the first write. `Configure()` calls `GET /sspi/iam/current-user-info` and warns if this account lacks `enterprise_admin`. Can be specified with the `SSPI_USERNAME` environment variable.

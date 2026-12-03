@@ -24,7 +24,7 @@ const (
 // binding of the account the provider itself authenticates as (SSPI_USERNAME,
 // a LOCAL_USER), by entity_name and then by id. It changes nothing on the
 // appliance.
-func TestAccRoleBindingDataSource_LocalUser(t *testing.T) {
+func testAccRoleBindingDataSourceLocalUser(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -63,6 +63,7 @@ data "sspi_role_binding" "missing" {
 func testAccRoleBindingConfig(entity, roles string) string {
 	return fmt.Sprintf(`
 resource "sspi_role_binding" "test" {
+  depends_on  = [sspi_ldap_identity_source.test]
   entity_name = %q
   user_type   = "REMOTE_USER"
   roles       = %s
@@ -78,79 +79,6 @@ data "sspi_role_binding" "by_name" {
   depends_on  = [sspi_role_binding.test]
 }
 `, entity, roles)
-}
-
-// TestAccRoleBindingResource_RemoteUser runs create, update (PUT with
-// _revision), drift check, data source lookups and import of
-// sspi_role_binding against a REAL SSPI appliance.
-//
-// Prerequisites and impact:
-//   - An LDAP identity source must already be configured on the appliance, and
-//     SSP_TEST_ROLE_BINDING_ENTITY must name an existing user in it
-//     (user@domain).
-//   - Some appliance builds (seen on 5.2.1.0.0.25800116) answer DELETE of a
-//     remote-user role binding with 200 but keep the entry and its roles under
-//     a new id, so the test can leave that binding behind. Because of that the
-//     test only runs with SSP_TEST_ALLOW_ROLE_BINDING=true. CheckDestroy
-//     checks the original id, so it passes either way; it cannot see a
-//     leftover entry.
-func TestAccRoleBindingResource_RemoteUser(t *testing.T) {
-	entity := os.Getenv(roleBindingAccEntityEnvVar)
-	name := "sspi_role_binding.test"
-
-	resource.Test(t, resource.TestCase{
-		PreCheck: func() {
-			testAccPreCheck(t)
-			if os.Getenv(roleBindingAccAllowEnvVar) != "true" {
-				t.Skipf("%s=true is required: deleting a remote-user role binding can leave an entry behind on some appliance builds", roleBindingAccAllowEnvVar)
-			}
-			if entity == "" {
-				t.Skipf("%s must be set (an existing LDAP user, user@domain)", roleBindingAccEntityEnvVar)
-			}
-		},
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckRoleBindingDestroy,
-		Steps: []resource.TestStep{
-			{
-				Config: testAccRoleBindingConfig(entity, `["AUDITOR"]`),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttrSet(name, "id"),
-					resource.TestCheckResourceAttr(name, "entity_name", entity),
-					resource.TestCheckResourceAttr(name, "user_type", "REMOTE_USER"),
-					resource.TestCheckResourceAttr(name, "roles.#", "1"),
-					resource.TestCheckTypeSetElemAttr(name, "roles.*", "AUDITOR"),
-					resource.TestCheckResourceAttrPair("data.sspi_role_binding.by_id", "id", name, "id"),
-					resource.TestCheckResourceAttrPair("data.sspi_role_binding.by_name", "id", name, "id"),
-					resource.TestCheckResourceAttr("data.sspi_role_binding.by_name", "roles.#", "1"),
-				),
-			},
-			{
-				// Re-applying the same config must plan no changes (no drift).
-				Config:   testAccRoleBindingConfig(entity, `["AUDITOR"]`),
-				PlanOnly: true,
-			},
-			{
-				// An unknown role is rejected at plan time.
-				Config:      testAccRoleBindingConfig(entity, `["NOT_A_ROLE"]`),
-				ExpectError: regexp.MustCompile(`NOT_A_ROLE`),
-			},
-			{
-				// Adding a role is an in-place update, not a replacement.
-				Config: testAccRoleBindingConfig(entity, `["AUDITOR", "SUPPORT_BUNDLE_COLLECTOR"]`),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(name, "roles.#", "2"),
-					resource.TestCheckTypeSetElemAttr(name, "roles.*", "AUDITOR"),
-					resource.TestCheckTypeSetElemAttr(name, "roles.*", "SUPPORT_BUNDLE_COLLECTOR"),
-					resource.TestCheckResourceAttr("data.sspi_role_binding.by_id", "roles.#", "2"),
-				),
-			},
-			{
-				ResourceName:      name,
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-		},
-	})
 }
 
 // testAccCheckRoleBindingDestroy confirms every sspi_role_binding left in

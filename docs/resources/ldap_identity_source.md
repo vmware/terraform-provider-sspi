@@ -21,12 +21,13 @@ Manages an LDAP Identity Source for the Security Service Platform.
 - `base_dn` (String) The Base Distinguished Name for LDAP searches.
 - `certificates` (List of String) PEM-encoded certificate(s) to trust when connecting to the LDAP server. Required by the API when creating an LDAP identity source.
 - `domain` (String) The domain name of the LDAP directory (e.g. broadcom.com).
-- `password` (String, Sensitive) The password for the LDAP administrator.
+- `password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The password for the LDAP administrator.
 - `server` (String) The IP address or FQDN of the LDAP server.
 
 ### Optional
 
 - `ldap_type` (String) The LDAP directory type: `ACTIVE_DIRECTORY` or `OPEN_LDAP`. Defaults to `ACTIVE_DIRECTORY`.
+- `password_version` (Number) Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to the write-only `password` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.
 - `port` (Number) The port number of the LDAP server.
 - `verify_ssl` (Boolean) Not currently supported: the `LdapIdentitySourceServer` schema has no SSL-verification field (only a `certificates` trust-anchor list), so this attribute is not sent to the API and has no effect. Retained only for schema compatibility.
 

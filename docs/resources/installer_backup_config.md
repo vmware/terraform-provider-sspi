@@ -18,13 +18,14 @@ Manages the SFTP remote backup target configuration for SSPI.
 ### Required
 
 - `backup_location` (String) Target directory path on the remote SFTP server. Must not end in a trailing slash (rejected at plan time) — the API strips one if present, which would otherwise cause a permanent post-apply diff.
-- `passphrase` (String, Sensitive) Passphrase to secure the backup bundle file. Not listed in `apis/sspi/sspi-api.yaml`'s `BackupConfig` schema at all, but the live `PUT /sspi/backup/config` API rejects requests without one (`"Passphrase can not be empty."`) — required here to match observed live behavior.
-- `password` (String, Sensitive) The password for SFTP authentication.
+- `passphrase` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Passphrase to secure the backup bundle file. Not listed in `apis/sspi/sspi-api.yaml`'s `BackupConfig` schema at all, but the live `PUT /sspi/backup/config` API rejects requests without one (`"Passphrase can not be empty."`) — required here to match observed live behavior.
+- `password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The password for SFTP authentication.
 - `server_address` (String) The SFTP server IP or hostname.
 - `username` (String) The username for SFTP authentication.
 
 ### Optional
 
+- `credentials_version` (Number) Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to the write-only `password` and `passphrase` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.
 - `port` (Number) The SFTP server port.
 - `protocol` (String) The backup transfer protocol (e.g. SFTP).
 - `ssh_public_key` (String) The SSH public host key of the SFTP server.

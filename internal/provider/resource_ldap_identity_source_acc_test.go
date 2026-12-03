@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"regexp"
 	"strconv"
 	"testing"
 
@@ -89,67 +88,6 @@ resource "sspi_ldap_identity_source" "test" {
   certificates = [%q]
 }
 `, cfg.domain, cfg.server, cfg.port, adminDN, cfg.password, cfg.baseDN, cfg.cert)
-}
-
-// TestAccLdapIdentitySourceResource runs create, read-back, drift check and
-// import of sspi_ldap_identity_source against a REAL SSPI appliance and a
-// real Active Directory, then destroys it and confirms the appliance
-// returns 404 for the id.
-//
-// Prerequisites:
-//   - The appliance must not already have an LDAP identity source for the same
-//     domain, and no remote role binding may exist for it: the appliance
-//     refuses to delete an identity source while remote users or groups
-//     are bound ("ensure that all existing remote users are removed"), which
-//     would make the final destroy fail.
-//   - SSP_TEST_LDAP_DOMAIN, _SERVER, _BASE_DN, _ADMIN_DN (user@domain),
-//     _PASSWORD, _CERT_FILE and optionally _PORT (default 636).
-//
-// A second step creates a source with a bind identity in DN format, which the
-// appliance rejects, to confirm the API error is surfaced to the user.
-func TestAccLdapIdentitySourceResource(t *testing.T) {
-	cfg := ldapAccConfigFromEnv(t)
-	name := "sspi_ldap_identity_source.test"
-
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckLdapIdentitySourceDestroy,
-		Steps: []resource.TestStep{
-			{
-				// An Active Directory bind identity must be user@domain.
-				Config:      testAccLdapIdentitySourceConfig(cfg, "cn=administrator,cn=Users,dc=invalid,dc=test"),
-				ExpectError: regexp.MustCompile(`userPrincipalName`),
-			},
-			{
-				Config: testAccLdapIdentitySourceConfig(cfg, cfg.adminDN),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttrSet(name, "id"),
-					resource.TestCheckResourceAttr(name, "domain", cfg.domain),
-					resource.TestCheckResourceAttr(name, "server", cfg.server),
-					resource.TestCheckResourceAttr(name, "port", strconv.Itoa(cfg.port)),
-					resource.TestCheckResourceAttr(name, "base_dn", cfg.baseDN),
-					resource.TestCheckResourceAttr(name, "admin_dn", cfg.adminDN),
-					resource.TestCheckResourceAttr(name, "ldap_type", "ACTIVE_DIRECTORY"),
-					resource.TestCheckResourceAttr(name, "certificates.#", "1"),
-					testAccCheckLdapIdentitySourceConnected(name),
-				),
-			},
-			{
-				// Re-applying the same config must plan no changes (no drift).
-				Config:   testAccLdapIdentitySourceConfig(cfg, cfg.adminDN),
-				PlanOnly: true,
-			},
-			{
-				ResourceName:      name,
-				ImportState:       true,
-				ImportStateVerify: true,
-				// The API never returns the password, and verify_ssl has no
-				// server-side equivalent.
-				ImportStateVerifyIgnore: []string{"password", "verify_ssl"},
-			},
-		},
-	})
 }
 
 // testAccCheckLdapIdentitySourceConnected asks the appliance to test the

@@ -12,13 +12,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// TestAccBundleRemoteResource_Replace verifies that changing "url" (which is
+// testAccBundleRemoteResource_Replace verifies that changing "url" (which is
 // RequiresReplace; Update is unsupported) deletes the old bundle and imports
 // the new one, leaving only the new bundle in the Depot.
 //
 // Required env vars (skipped if unset): SSP_TEST_BUNDLE_URL and
 // SSP_TEST_BUNDLE_URL_ALT, two URLs of different bundles.
-func TestAccBundleRemoteResource_Replace(t *testing.T) {
+func testAccBundleRemoteResource_Replace(t *testing.T) {
 	resourceName := "sspi_installer_bundle_remote.test"
 	urlA := os.Getenv("SSP_TEST_BUNDLE_URL")
 	urlB := os.Getenv("SSP_TEST_BUNDLE_URL_ALT")
@@ -28,7 +28,7 @@ func TestAccBundleRemoteResource_Replace(t *testing.T) {
 		PreCheck: func() {
 			testAccPreCheck(t)
 			if urlA == "" || urlB == "" {
-				t.Skip("SSP_TEST_BUNDLE_URL and SSP_TEST_BUNDLE_URL_ALT must be set to run TestAccBundleRemoteResource_Replace")
+				t.Skip("SSP_TEST_BUNDLE_URL and SSP_TEST_BUNDLE_URL_ALT must be set to run testAccBundleRemoteResource_Replace")
 			}
 		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -53,14 +53,14 @@ func TestAccBundleRemoteResource_Replace(t *testing.T) {
 	})
 }
 
-// TestAccBundleLocalAndRemoteParallel applies a local upload and a remote
+// testAccBundleLocalAndRemoteParallel applies a local upload and a remote
 // import of two different bundles in one apply (Terraform runs independent
 // resources concurrently) and destroys both. The appliance accepting
 // concurrent bundle imports is what the per-file progress logging relies on.
 //
 // Required env vars (skipped if unset): SSP_TEST_BUNDLE_FILE and
 // SSP_TEST_BUNDLE_URL, which must be different bundles.
-func TestAccBundleLocalAndRemoteParallel(t *testing.T) {
+func testAccBundleLocalAndRemoteParallel(t *testing.T) {
 	file := os.Getenv("SSP_TEST_BUNDLE_FILE")
 	url := os.Getenv("SSP_TEST_BUNDLE_URL")
 	local, remote := "sspi_installer_bundle_local.test", "sspi_installer_bundle_remote.test"
@@ -69,7 +69,7 @@ func TestAccBundleLocalAndRemoteParallel(t *testing.T) {
 		PreCheck: func() {
 			testAccPreCheck(t)
 			if file == "" || url == "" {
-				t.Skip("SSP_TEST_BUNDLE_FILE and SSP_TEST_BUNDLE_URL must be set to run TestAccBundleLocalAndRemoteParallel")
+				t.Skip("SSP_TEST_BUNDLE_FILE and SSP_TEST_BUNDLE_URL must be set to run testAccBundleLocalAndRemoteParallel")
 			}
 		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

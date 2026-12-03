@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -134,7 +135,7 @@ func newPlatformMockServerWithAPI(t *testing.T) (*httptest.Server, *platformMock
 		})
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv, m
 }
@@ -309,6 +310,54 @@ func TestUnitPlatformResource_PrecheckOnly(t *testing.T) {
 					},
 				),
 			},
+		},
+	})
+}
+
+// TestUnitPlatformResource_PasswordsNotInState verifies that the write-only
+// admin_password and audit_password never land in the Terraform state, and that
+// a password_version bump is applied as an in-place update.
+func TestUnitPlatformResource_PasswordsNotInState(t *testing.T) {
+	srv := newPlatformMockServer(t)
+
+	cfg := func(version string) string {
+		return strings.Replace(testUnitPlatformConfig(srv.URL), `ssp_bundle_id             = "bundle-1"`,
+			`ssp_bundle_id             = "bundle-1"
+  admin_password            = "Adm1n-Secret-Passw0rd!"
+  audit_password            = "Aud1t-Secret-Passw0rd!"
+  password_version          = `+version+``, 1)
+	}
+	noSecrets := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckNoResourceAttr("sspi_platform.test", "admin_password"),
+		resource.TestCheckNoResourceAttr("sspi_platform.test", "audit_password"),
+		testCheckStateHasNoSecrets("Adm1n-Secret-Passw0rd!", "Aud1t-Secret-Passw0rd!"),
+	)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg("1"), Check: noSecrets},
+			{Config: cfg("1"), PlanOnly: true},
+			{Config: cfg("2"), Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr("sspi_platform.test", "password_version", "2"),
+				noSecrets,
+			)},
+		},
+	})
+}
+
+// TestUnitPlatformResource_PasswordVersionRequiresPassword verifies that
+// password_version is rejected when neither write-only password is configured.
+func TestUnitPlatformResource_PasswordVersionRequiresPassword(t *testing.T) {
+	srv := newPlatformMockServer(t)
+	cfg := strings.Replace(testUnitPlatformConfig(srv.URL), `ssp_bundle_id             = "bundle-1"`,
+		`ssp_bundle_id             = "bundle-1"
+  password_version          = 1`, 1)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg, PlanOnly: true, ExpectError: regexp.MustCompile(`password_version`)},
 		},
 	})
 }

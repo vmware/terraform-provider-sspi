@@ -32,7 +32,7 @@ func newVsphereProviderDataSourceMockServer(t *testing.T) *httptest.Server {
 		})
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
