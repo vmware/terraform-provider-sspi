@@ -700,7 +700,7 @@ func checkWorkflowResult(result *api_client.WorkflowResult) error {
 				if job.Details != nil {
 					jobDetails = ": " + *job.Details
 				}
-				fmt.Fprintf(&details, "\n  - %s failed%s", jobName, jobDetails)
+				_, _ = fmt.Fprintf(&details, "\n  - %s failed%s", jobName, jobDetails)
 			}
 		}
 	}

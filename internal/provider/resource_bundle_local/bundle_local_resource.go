@@ -225,20 +225,20 @@ func (r *BundleLocalResource) Create(ctx context.Context, req resource.CreateReq
 		fw, err := mw.CreateFormFile("file", filepath.Base(filePath))
 		if err != nil {
 			writeErrCh <- fmt.Errorf("error creating multipart form file: %w", err)
-			pw.CloseWithError(err)
+			_ = pw.CloseWithError(err)
 			return
 		}
 		if _, err := io.Copy(fw, file); err != nil {
 			writeErrCh <- fmt.Errorf("error writing file to multipart form: %w", err)
-			pw.CloseWithError(err)
+			_ = pw.CloseWithError(err)
 			return
 		}
 		if err := mw.Close(); err != nil {
 			writeErrCh <- fmt.Errorf("error closing multipart writer: %w", err)
-			pw.CloseWithError(err)
+			_ = pw.CloseWithError(err)
 			return
 		}
-		pw.Close()
+		_ = pw.Close()
 	}()
 
 	// Uploads can take well over an hour on a slow/tunneled connection, during
