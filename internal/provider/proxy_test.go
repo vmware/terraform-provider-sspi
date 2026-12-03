@@ -28,8 +28,10 @@ func connectProxy(target string, tunnels *int32) http.Handler {
 			up.Close()
 			return
 		}
-		go func() { defer conn.Close(); defer up.Close(); io.Copy(up, conn) }()
-		io.Copy(conn, up)
+		go func() { defer conn.Close(); defer up.Close(); _, _ = io.Copy(up, conn) }()
+		defer conn.Close()
+		defer up.Close()
+		_, _ = io.Copy(conn, up)
 	})
 }
 
@@ -60,6 +62,9 @@ func TestNewTransport_HTTPSThroughProxy(t *testing.T) {
 				pool.AddCert(c)
 			}
 			tr := newTransport(endpoint, &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12})
+			// Drop the keep-alive connection first: httptest.Server.Close waits
+			// for it, and it is held open through the CONNECT tunnel.
+			defer tr.CloseIdleConnections()
 			resp, err := (&http.Client{Transport: tr}).Get(endpoint)
 			if err != nil {
 				t.Fatalf("request through %s failed: %v", name, err)
