@@ -18,9 +18,13 @@ Manages a vSphere Provider connection in the SSPI.
 ### Required
 
 - `certificate` (String) The full PEM-encoded TLS certificate of the vCenter Server (`-----BEGIN CERTIFICATE-----...-----END CERTIFICATE-----`), not a SHA thumbprint/fingerprint — confirmed against `apis/sspi/sspi-api.yaml`'s `Provider.certificate` schema and live API behavior, which rejects a bare thumbprint with a govc "cannot be used as a trusted CA certificate" error.
-- `password` (String, Sensitive) The password for the vCenter user.
+- `password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The password for the vCenter user.
 - `server` (String) The IP address or FQDN of the vCenter Server.
 - `user` (String) The username used to connect to vCenter (e.g. administrator@vsphere.local).
+
+### Optional
+
+- `password_version` (Number) Arbitrary value that triggers an update when it changes. Terraform cannot detect a change to the write-only `password` (never stored in the plan or state; requires Terraform 1.11 or later), so bump this whenever it is rotated.
 
 ### Read-Only
 

@@ -94,7 +94,7 @@ func newVsphereProviderMockServer(t *testing.T) *httptest.Server {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -126,6 +126,8 @@ func TestUnitVsphereProviderResource(t *testing.T) {
 					resource.TestCheckResourceAttr("sspi_vsphere_provider.test", "server", srv.URL),
 					resource.TestCheckResourceAttr("sspi_vsphere_provider.test", "user", "administrator@vsphere.local"),
 					resource.TestCheckResourceAttrSet("sspi_vsphere_provider.test", "certificate"),
+					resource.TestCheckNoResourceAttr("sspi_vsphere_provider.test", "password"),
+					testCheckStateHasNoSecrets("VMware1!"),
 				),
 			},
 			// Update: change user in place; requires the mock's PUT handler to
@@ -135,6 +137,8 @@ func TestUnitVsphereProviderResource(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("sspi_vsphere_provider.test", "id", "provider-1"),
 					resource.TestCheckResourceAttr("sspi_vsphere_provider.test", "user", "svc-account@vsphere.local"),
+					resource.TestCheckNoResourceAttr("sspi_vsphere_provider.test", "password"),
+					testCheckStateHasNoSecrets("VMware1!"),
 				),
 			},
 			{

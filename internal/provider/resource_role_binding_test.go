@@ -115,7 +115,7 @@ func newRoleBindingMockServer(t *testing.T, seed ...map[string]any) *httptest.Se
 		w.WriteHeader(http.StatusOK)
 	})
 
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }

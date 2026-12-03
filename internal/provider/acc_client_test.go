@@ -157,6 +157,18 @@ func testAccDeleteExistingPlatforms(t *testing.T) {
 		if err != nil {
 			t.Fatalf("deleting pre-existing platform %s: %s", id, err)
 		}
+		if delResp.StatusCode() == http.StatusConflict {
+			// A leftover from an earlier run (for example a backup of the
+			// platform stuck IN_PROGRESS, error 972149) refuses the graceful
+			// delete. This is cleanup of something about to be replaced, so
+			// retry with the documented force_delete override.
+			t.Logf("graceful delete of platform %s refused (%s); retrying with action=force_delete", id, string(delResp.Body))
+			force := api_client.ForceDelete
+			delResp, err = client.DeletePlatformWithResponse(ctx, id, &api_client.DeletePlatformParams{Action: &force})
+			if err != nil {
+				t.Fatalf("force-deleting pre-existing platform %s: %s", id, err)
+			}
+		}
 		switch delResp.StatusCode() {
 		case http.StatusOK, http.StatusAccepted, http.StatusNoContent, http.StatusNotFound:
 		default:

@@ -23,11 +23,14 @@ When `username` is set, performs an administrator-driven reset of that local use
 
 ### Required
 
-- `new_password` (String, Sensitive) New password to set.
+- `new_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) New password to set. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Because Terraform cannot detect a change to a write-only value, change `password_version` to apply a new password.
 
 ### Optional
 
-- `current_password` (String, Sensitive) Current password of the authenticated user. Required when `username` is not set (self password change); ignored for administrator resets.
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
+- `current_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Current password of the authenticated user. Required when `username` is not set (self password change); ignored for administrator resets. Write-only: never stored in the plan or state.
+- `password_version` (Number) Arbitrary value that triggers a password change when it changes. Bump it whenever `new_password` is rotated.
 - `username` (String) The local user whose password should be reset by an administrator (e.g. `admin`, `audit`). When omitted, the password of the currently authenticated user is changed instead.
 
 ### Read-Only

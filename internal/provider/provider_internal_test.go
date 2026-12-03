@@ -29,14 +29,14 @@ func newCurrentUserInfoMockServer(t *testing.T, roles []string) *httptest.Server
 			"roles": roleObjs,
 		})
 	})
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewTLSServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
 }
 
 func TestVerifyEnterpriseAdminRole_MissingRole(t *testing.T) {
 	srv := newCurrentUserInfoMockServer(t, []string{"AUDITOR"})
-	client, err := iam_client.NewClientWithResponses(srv.URL)
+	client, err := iam_client.NewClientWithResponses(srv.URL, iam_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create iam client: %s", err)
 	}
@@ -54,7 +54,7 @@ func TestVerifyEnterpriseAdminRole_MissingRole(t *testing.T) {
 
 func TestVerifyEnterpriseAdminRole_HasRole(t *testing.T) {
 	srv := newCurrentUserInfoMockServer(t, []string{"ENTERPRISE_ADMIN"})
-	client, err := iam_client.NewClientWithResponses(srv.URL)
+	client, err := iam_client.NewClientWithResponses(srv.URL, iam_client.WithHTTPClient(srv.Client()))
 	if err != nil {
 		t.Fatalf("failed to create iam client: %s", err)
 	}

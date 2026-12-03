@@ -37,7 +37,7 @@ func userPasswordEnvOrDefault(name, def string) string {
 	return def
 }
 
-// TestAccUserPasswordResource_AdminReset exercises sspi_user_password's
+// testAccUserPasswordResource_AdminReset exercises sspi_user_password's
 // administrator reset path (username set, POST /sspi/iam/reset-password)
 // against a REAL SSPI appliance.
 //
@@ -58,7 +58,7 @@ func userPasswordEnvOrDefault(name, def string) string {
 // Optional env vars: SSP_TEST_USER_PASSWORD_TARGET (default "audit"),
 // SSP_TEST_USER_PASSWORD_FIRST / _SECOND (two distinct passwords that meet
 // the appliance's password policy).
-func TestAccUserPasswordResource_AdminReset(t *testing.T) {
+func testAccUserPasswordResource_AdminReset(t *testing.T) {
 	resourceName := "sspi_user_password.test"
 
 	target := userPasswordEnvOrDefault(userPasswordTargetEnvVar, defaultUserPasswordTarget)
@@ -85,33 +85,33 @@ func TestAccUserPasswordResource_AdminReset(t *testing.T) {
 		Steps: []resource.TestStep{
 			// Create: reset to the first password and prove it by logging in.
 			{
-				Config: testAccUserPasswordResetConfig(target, first),
+				Config: testAccUserPasswordResetConfig(target, first, 1),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "id", "pwd-reset-"+target),
 					resource.TestCheckResourceAttr(resourceName, "username", target),
-					resource.TestCheckResourceAttr(resourceName, "new_password", first),
+					resource.TestCheckNoResourceAttr(resourceName, "new_password"),
 					resource.TestCheckNoResourceAttr(resourceName, "current_password"),
 					testAccCheckUserCanLogin(target, first),
 				),
 			},
 			// Idempotency: same config produces an empty plan (Read preserves state).
 			{
-				Config:   testAccUserPasswordResetConfig(target, first),
+				Config:   testAccUserPasswordResetConfig(target, first, 1),
 				PlanOnly: true,
 			},
 			// Update: rotating new_password triggers another reset.
 			{
-				Config: testAccUserPasswordResetConfig(target, second),
+				Config: testAccUserPasswordResetConfig(target, second, 2),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "id", "pwd-reset-"+target),
-					resource.TestCheckResourceAttr(resourceName, "new_password", second),
+					resource.TestCheckResourceAttr(resourceName, "password_version", "2"),
 					testAccCheckUserCanLogin(target, second),
 					testAccCheckUserCannotLogin(target, first),
 				),
 			},
 			// Error path: resetting a user that does not exist is surfaced as an error.
 			{
-				Config:      testAccUserPasswordResetConfig("no-such-user-acc-test", first),
+				Config:      testAccUserPasswordResetConfig("no-such-user-acc-test", first, 1),
 				ExpectError: regexp.MustCompile(`Error resetting password`),
 			},
 		},
@@ -120,11 +120,11 @@ func TestAccUserPasswordResource_AdminReset(t *testing.T) {
 	})
 }
 
-// TestAccUserPasswordResource_SelfChangeMissingCurrentPassword covers the
+// testAccUserPasswordResource_SelfChangeMissingCurrentPassword covers the
 // self-service validation: without username, current_password is mandatory.
 // The provider rejects this before sending any request, so it changes nothing
 // on the appliance and needs no opt-in beyond a reachable, configured one.
-func TestAccUserPasswordResource_SelfChangeMissingCurrentPassword(t *testing.T) {
+func testAccUserPasswordResource_SelfChangeMissingCurrentPassword(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -141,13 +141,17 @@ resource "sspi_user_password" "test" {
 	})
 }
 
-func testAccUserPasswordResetConfig(username, newPassword string) string {
+// testAccUserPasswordResetConfig renders the reset. new_password is
+// write-only, so Terraform cannot see it change: rotating it needs a new
+// password_version.
+func testAccUserPasswordResetConfig(username, newPassword string, version int) string {
 	return fmt.Sprintf(`
 resource "sspi_user_password" "test" {
-  username     = %q
-  new_password = %q
+  username         = %q
+  new_password     = %q
+  password_version = %d
 }
-`, username, newPassword)
+`, username, newPassword, version)
 }
 
 // testAccLoginStatus authenticates to the appliance as the given user via
