@@ -38,6 +38,8 @@ Manages a Security Service Platform (SSP) or Avi Operations instance deployment.
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `addon_ids` (List of String) The add-ons to attach to the platform.
 - `admin_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The admin user password for the platform. If unset, the platform default is used. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot detect a change to a write-only value; change `password_version` to re-apply it.
 - `audit_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The audit user password for the platform. If unset, the platform default is used. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Terraform cannot detect a change to a write-only value; change `password_version` to re-apply it.

@@ -17,6 +17,8 @@ Manages an LDAP Identity Source for the Security Service Platform.
 
 ### Required
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `admin_dn` (String) The Distinguished Name of the LDAP administrator.
 - `base_dn` (String) The Base Distinguished Name for LDAP searches.
 - `certificates` (List of String) PEM-encoded certificate(s) to trust when connecting to the LDAP server. Required by the API when creating an LDAP identity source.

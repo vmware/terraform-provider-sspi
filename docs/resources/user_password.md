@@ -23,6 +23,8 @@ When `username` is set, performs an administrator-driven reset of that local use
 
 ### Required
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `new_password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) New password to set. Write-only: never stored in the plan or state (requires Terraform 1.11 or later). Because Terraform cannot detect a change to a write-only value, change `password_version` to apply a new password.
 
 ### Optional
