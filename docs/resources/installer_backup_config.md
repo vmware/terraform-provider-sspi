@@ -17,6 +17,8 @@ Manages the SFTP remote backup target configuration for SSPI.
 
 ### Required
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `backup_location` (String) Target directory path on the remote SFTP server. Must not end in a trailing slash (rejected at plan time) — the API strips one if present, which would otherwise cause a permanent post-apply diff.
 - `passphrase` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Passphrase to secure the backup bundle file. Not listed in `apis/sspi/sspi-api.yaml`'s `BackupConfig` schema at all, but the live `PUT /sspi/backup/config` API rejects requests without one (`"Passphrase can not be empty."`) — required here to match observed live behavior.
 - `password` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The password for SFTP authentication.
