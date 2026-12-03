@@ -6,7 +6,7 @@ Please familiarize yourself with the [Code of Conduct](CODE_OF_CONDUCT.md) befor
 
 Please read our [Developer Certificate of Origin](https://cla.vmware.com/dco). All contributions to this repository must be signed as described on that page. Your signature certifies that you wrote the patch or have the right to pass it on as an open-source patch.
 
-Requirements for building the provider are in the [README](README.md#requirements). Build and local install steps are in [BUILDING.md](BUILDING.md).
+Requirements for building the provider are in the [README](README.md#requirements). Build, test, and release steps are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Contribution Flow
 
@@ -78,7 +78,7 @@ and commits.
 - Format all code with `gofmt -s`.
 - Update documentation in `docs/` as necessary (`make docs-lint-fix`).
 - If your change touches resource/data-source behavior, run the real acceptance suite against a live
-  SSPI appliance before submitting (see "Running Acceptance Tests Before Submitting a PR" in [`TESTING.md`](TESTING.md)).
+  SSPI appliance before submitting (see "Running Acceptance Tests Before Submitting a Pull Request" in [`DEVELOPMENT.md`](DEVELOPMENT.md)).
 
 ## Reporting Bugs and Creating Issues
 
