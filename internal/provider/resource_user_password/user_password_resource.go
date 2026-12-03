@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -37,6 +38,7 @@ type UserPasswordResourceModel struct {
 	Username        types.String `tfsdk:"username"`
 	CurrentPassword types.String `tfsdk:"current_password"`
 	NewPassword     types.String `tfsdk:"new_password"`
+	PasswordVersion types.Int64  `tfsdk:"password_version"`
 }
 
 func (r *UserPasswordResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -67,14 +69,22 @@ func (r *UserPasswordResource) Schema(ctx context.Context, req resource.SchemaRe
 			},
 			"current_password": schema.StringAttribute{
 				MarkdownDescription: "Current password of the authenticated user. Required when `username` " +
-					"is not set (self password change); ignored for administrator resets.",
+					"is not set (self password change); ignored for administrator resets. Write-only: " +
+					"never stored in the plan or state.",
 				Optional:  true,
-				Sensitive: true,
+				WriteOnly: true,
 			},
 			"new_password": schema.StringAttribute{
-				MarkdownDescription: "New password to set.",
-				Required:            true,
-				Sensitive:           true,
+				MarkdownDescription: "New password to set. Write-only: never stored in the plan or state " +
+					"(requires Terraform 1.11 or later). Because Terraform cannot detect a change to a " +
+					"write-only value, change `password_version` to apply a new password.",
+				Required:  true,
+				WriteOnly: true,
+			},
+			"password_version": schema.Int64Attribute{
+				MarkdownDescription: "Arbitrary value that triggers a password change when it changes. " +
+					"Bump it whenever `new_password` is rotated.",
+				Optional: true,
 			},
 		},
 	}
@@ -115,12 +125,22 @@ func (r *UserPasswordResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
+	// Write-only values are null in the plan; they are only available from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("new_password"), &data.NewPassword)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("current_password"), &data.CurrentPassword)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	id := r.applyPassword(ctx, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	data.ID = types.StringValue(id)
+	// Never persist write-only secrets.
+	data.NewPassword = types.StringNull()
+	data.CurrentPassword = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -131,12 +151,22 @@ func (r *UserPasswordResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
+	// Write-only values are null in the plan; they are only available from the config.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("new_password"), &data.NewPassword)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("current_password"), &data.CurrentPassword)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	id := r.applyPassword(ctx, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	data.ID = types.StringValue(id)
+	// Never persist write-only secrets.
+	data.NewPassword = types.StringNull()
+	data.CurrentPassword = types.StringNull()
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
