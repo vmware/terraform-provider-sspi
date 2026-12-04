@@ -4,8 +4,12 @@
 package provider_test
 
 import (
+	"context"
 	"os"
 	"testing"
+	"time"
+
+	"github.com/vmware/terraform-provider-sspi/internal/client/api_client"
 )
 
 // Acceptance workflows. Go runs top-level tests in file-name order, which is no
@@ -33,7 +37,61 @@ func testAccRunWorkflow(t *testing.T, steps []testAccWorkflowStep) {
 		t.Skip("acceptance tests skipped unless TF_ACC is set")
 	}
 	for _, step := range steps {
-		t.Run(step.name, step.run)
+		t.Run(step.name, func(t *testing.T) {
+			testAccWaitBackupRestoreIdle(t)
+			step.run(t)
+		})
+	}
+}
+
+// Poll settings for testAccWaitBackupRestoreIdle; vars so they can be tuned.
+var (
+	testAccIdlePollInterval = 10 * time.Second
+	testAccIdleTimeout      = 15 * time.Minute
+)
+
+// testAccWaitBackupRestoreIdle blocks until the appliance has no backup or
+// restore that is IN_PROGRESS or QUEUED. While one runs, the appliance refuses
+// other writes (bundle import error 1335, platform operations 972149), and
+// backups here take 1-2 minutes, so a fixed sleep would be either too short or
+// wasteful. It gives up after testAccIdleTimeout and logs why, so a genuinely
+// stuck job shows up as the step's own failure rather than hanging the run. It
+// never fails the step itself.
+func testAccWaitBackupRestoreIdle(t *testing.T) {
+	t.Helper()
+	client, err := testAccAPIClient()
+	if err != nil {
+		t.Logf("idle check skipped: %v", err)
+		return
+	}
+	busy := []api_client.BackupRestoreStatus{api_client.BackupRestoreStatusINPROGRESS, api_client.BackupRestoreStatusQUEUED}
+	deadline := time.Now().Add(testAccIdleTimeout)
+	logged := false
+	for {
+		running := 0
+		backups, errB := client.GetBackupStatusHistoryWithResponse(context.Background(), &api_client.GetBackupStatusHistoryParams{Status: &busy})
+		if errB == nil && backups.JSON200 != nil && backups.JSON200.Result != nil {
+			running += len(*backups.JSON200.Result)
+		}
+		restores, errR := client.GetRestoreStatusHistoryWithResponse(context.Background(), &api_client.GetRestoreStatusHistoryParams{Status: &busy})
+		if errR == nil && restores.JSON200 != nil && restores.JSON200.Result != nil {
+			running += len(*restores.JSON200.Result)
+		}
+		if running == 0 {
+			if logged {
+				t.Log("backup/restore finished; continuing")
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Logf("backup/restore still running after %s (%d job(s)); continuing anyway", testAccIdleTimeout, running)
+			return
+		}
+		if !logged {
+			t.Logf("waiting for %d running backup/restore job(s) to finish before this step", running)
+			logged = true
+		}
+		time.Sleep(testAccIdlePollInterval)
 	}
 }
 
