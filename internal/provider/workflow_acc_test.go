@@ -37,20 +37,6 @@ func testAccRunWorkflow(t *testing.T, steps []testAccWorkflowStep) {
 	}
 }
 
-// TestAccInfrastructureWorkflow covers the vCenter provider and the platform,
-// in dependency order. VsphereProviderAndPlatform deletes every existing
-// platform, then every existing provider (a provider in use cannot be
-// deregistered; needs SSP_TEST_ALLOW_DESTROY_EXISTING=true), registers the
-// provider, deploys a platform on it, reads both back through the data sources
-// and the bundle through its data source, and Terraform destroys the platform
-// before the provider. It leaves the appliance without a platform or a
-// provider, so run it only against a disposable lab, and not twice in a row.
-func TestAccInfrastructureWorkflow(t *testing.T) {
-	testAccRunWorkflow(t, []testAccWorkflowStep{
-		{"VsphereProviderAndPlatform", testAccVsphereProviderAndPlatform},
-	})
-}
-
 // TestAccIdentityWorkflow covers authentication and users. LdapAndRoleBinding
 // is a chain: the LDAP source is registered before a user of it is bound, and
 // the binding is removed before the source, which the appliance refuses to
@@ -64,10 +50,9 @@ func TestAccIdentityWorkflow(t *testing.T) {
 	})
 }
 
-// TestAccBundleWorkflow covers the depot bundles. It runs after the platform
-// is deployed and torn down and before the backup workflow: the uploads are the
-// slowest and bulkiest tests, a backup is refused while one runs (error
-// 972088), and a failed upload must not get in the way of the platform deploy.
+// TestAccBundleWorkflow covers the depot bundles. It runs before the
+// backup workflow: the uploads are the slowest and bulkiest tests, and a backup
+// is refused while one runs (error 972088).
 func TestAccBundleWorkflow(t *testing.T) {
 	testAccRunWorkflow(t, []testAccWorkflowStep{
 		{"Remote", testAccBundleRemoteResource},
@@ -103,5 +88,21 @@ func TestAccBackupRestoreWorkflow(t *testing.T) {
 		{"BackupTargetConfigured", testAccRequireBackupConfigured},
 		{"Backup", testAccBackupResource},
 		{"Restore", testAccRestoreResource},
+	})
+}
+
+// TestAccInfrastructureWorkflow covers the vCenter provider and the platform,
+// in dependency order. VsphereProviderAndPlatform deletes every existing
+// platform, then every existing provider (a provider in use cannot be
+// deregistered; needs SSP_TEST_ALLOW_DESTROY_EXISTING=true), registers the
+// provider, deploys a platform on it, reads both back through the data sources
+// and the bundle through its data source, and Terraform destroys the platform
+// before the provider. It leaves the appliance without a platform or a
+// provider, so run it only against a disposable lab, and not twice in a row.
+// It is the LAST workflow: the backup workflow needs a deployed platform
+// (error 972082 otherwise), so everything else runs before this one removes it.
+func TestAccInfrastructureWorkflow(t *testing.T) {
+	testAccRunWorkflow(t, []testAccWorkflowStep{
+		{"VsphereProviderAndPlatform", testAccVsphereProviderAndPlatform},
 	})
 }
