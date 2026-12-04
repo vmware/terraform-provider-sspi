@@ -190,9 +190,10 @@ func testAccDeleteExistingPlatforms(t *testing.T) {
 		for {
 			getResp, err := client.GetPlatformConfigWithResponse(ctx, id)
 			if err != nil {
-				t.Fatalf("polling deletion of pre-existing platform %s: %s", id, err)
-			}
-			if getResp.StatusCode() == http.StatusNotFound {
+				// A slow or briefly dropped connection must not abort a
+				// delete the appliance is still carrying out: retry until the deadline.
+				t.Logf("polling deletion of pre-existing platform %s: %s (retrying)", id, err)
+			} else if getResp.StatusCode() == http.StatusNotFound {
 				break
 			}
 			if time.Now().After(deadline) {
@@ -248,9 +249,8 @@ func testAccDeleteExistingVsphereProviders(t *testing.T) {
 		for {
 			getResp, err := client.GetVsphereProviderWithResponse(ctx, id)
 			if err != nil {
-				t.Fatalf("polling deletion of pre-existing vSphere provider %s: %s", id, err)
-			}
-			if getResp.StatusCode() == http.StatusNotFound {
+				t.Logf("polling deletion of pre-existing vSphere provider %s: %s (retrying)", id, err)
+			} else if getResp.StatusCode() == http.StatusNotFound {
 				break
 			}
 			if time.Now().After(deadline) {
