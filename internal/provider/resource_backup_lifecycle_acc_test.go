@@ -230,7 +230,7 @@ func testAccBackupConfigTrailingSlashRejected(t *testing.T) {
 
 // testAccRestoreResource restores the appliance from a backup this test
 // creates itself. Restore is destructive (the appliance reverts to the
-// backup's state), so it is skipped unless SSP_TEST_ALLOW_RESTORE=true.
+// backup's state), so it is skipped if SSP_TEST_ALLOW_RESTORE is set to a non-true value.
 // The recurring config is deliberately left out: enabling it makes the
 // appliance scheduler start a backup immediately, and a restore started
 // while that runs is refused with 409 (error 972022).
@@ -243,8 +243,8 @@ func testAccRestoreResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccBackupPreCheck(t, cfg)
-			if os.Getenv(accAllowRestoreEnv) != "true" {
-				t.Skipf("%s must be \"true\" to run this test: it restores the target SSPI appliance (SSPI_HOST) from a backup", accAllowRestoreEnv)
+			if !testAccOptIn(accAllowRestoreEnv) {
+				t.Skipf("%s is set to a value other than \"true\", so this test is off: it restores the target SSPI appliance (SSPI_HOST) from a backup", accAllowRestoreEnv)
 			}
 		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

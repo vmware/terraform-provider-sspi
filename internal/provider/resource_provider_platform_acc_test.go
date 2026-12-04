@@ -29,7 +29,7 @@ import (
 // the platform deploy and delete each take up to platformPollTimeout (180
 // minutes), the appliance must have the free IPs, FQDNs and ESXi capacity for
 // the platform, and an existing platform and provider on the appliance are
-// DELETED first. It only runs with SSP_TEST_ALLOW_DESTROY_EXISTING=true, so use
+// DELETED first. It runs unless SSP_TEST_ALLOW_DESTROY_EXISTING is set to a non-true value, so use
 // a disposable lab. Every variable below is required, else the test skips.
 //
 // The provider's update step rotates to a second vCenter service account

@@ -117,10 +117,20 @@ func testAccHTTPSetup() (string, *http.Client, func(context.Context, *http.Reque
 // so it requires this explicit opt-in rather than running unconditionally.
 const allowDestroyExistingEnvVar = "SSP_TEST_ALLOW_DESTROY_EXISTING"
 
+// testAccOptIn reports whether the opt-in switch name is on. The tests run on
+// the lab, so every switch defaults to true and needs no environment variable;
+// set it to anything else (for example false) to skip the test on an appliance
+// where it must not run. An empty value counts as unset: CI passes
+// unconfigured repository variables as empty strings.
+func testAccOptIn(name string) bool {
+	v := os.Getenv(name)
+	return v == "" || v == "true"
+}
+
 func testAccRequireAllowDestroyExisting(t *testing.T) {
 	t.Helper()
-	if os.Getenv(allowDestroyExistingEnvVar) != "true" {
-		t.Skipf("%s must be set to \"true\" to run this test: it deletes any pre-existing sspi_platform/sspi_vsphere_provider "+
+	if !testAccOptIn(allowDestroyExistingEnvVar) {
+		t.Skipf("%s is set to a value other than \"true\", so this test is off: it deletes any pre-existing sspi_platform/sspi_vsphere_provider "+
 			"on the target SSPI appliance (SSPI_HOST) before creating its own", allowDestroyExistingEnvVar)
 	}
 }
