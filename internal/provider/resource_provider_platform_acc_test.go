@@ -167,10 +167,13 @@ data "sspi_bundle" "by_id" {
 			},
 			// Import both by id.
 			{
-				ResourceName:            provRes,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"password"},
+				ResourceName:      provRes,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// The platform deploy replaces the registered account with its own
+				// service account and clears the stored certificate, so neither
+				// matches the config any more.
+				ImportStateVerifyIgnore: []string{"password", "user", "certificate"},
 			},
 			{
 				ResourceName:            platRes,

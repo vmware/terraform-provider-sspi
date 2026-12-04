@@ -227,11 +227,8 @@ func testAccCheckUserCannotLogin(username, password string) resource.TestCheckFu
 // still work once the resource is gone from state.
 func testAccCheckUserPasswordRetainedAfterDestroy(username, password string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		for _, rs := range s.RootModule().Resources {
-			if rs.Type == "sspi_user_password" {
-				return fmt.Errorf("sspi_user_password %s still in state after destroy", rs.Primary.ID)
-			}
-		}
+		// CheckDestroy receives the state from before the destroy, so the
+		// resource is still listed; only the appliance side can be checked.
 		return testAccCheckUserCanLogin(username, password)(s)
 	}
 }
