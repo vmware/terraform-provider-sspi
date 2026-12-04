@@ -29,14 +29,14 @@ terraform {
 }
 
 provider "sspi" {
-  host                = "https://sspi.corp.local"
+  host                = "sspi.example.com"
   username            = "admin"
   password            = var.sspi_password
   ca_certificate_file = "/path/to/sspi-ca.pem"
 }
 
 resource "sspi_vsphere_provider" "vc01" {
-  server      = "vc01.corp.local"
+  server      = "vc01.example.com"
   user        = "administrator@vsphere.local"
   password    = var.vc_password
   certificate = var.vc_certificate
@@ -52,7 +52,7 @@ resource "sspi_platform" "ssp_cluster" {
   ssp_type                 = "ATP"
   form_factor              = "MEDIUM" # real enum: SMALL | MEDIUM | LARGE | EXTRA_LARGE
   worker_count             = 3
-  domain                   = "corp.local"
+  domain                   = "example.com"
   datacenter_id            = "datacenter-1"
   cluster_id               = "domain-c1"
   content_datastore_id     = "datastore-1"
@@ -61,11 +61,11 @@ resource "sspi_platform" "ssp_cluster" {
   platform_default_gateway = "10.0.0.1"
   platform_subnet          = "10.0.0.0/24"
   dns_servers              = ["10.0.0.10"]
-  ntp_server               = "ntp.corp.local"
+  ntp_server               = "ntp.example.com"
   node_ip_pool             = ["172.16.111.50-172.16.111.60"]
   service_ip_pool          = ["172.16.111.70-172.16.111.80"]
-  ingress_fqdn             = "ssp-cluster.corp.local"
-  kafka_fqdn               = "ssp-cluster-kafka.corp.local"
+  ingress_fqdn             = "ssp-cluster.example.com"
+  kafka_fqdn               = "ssp-cluster-kafka.example.com"
   ssp_bundle_id            = sspi_installer_bundle_local.ssp_pkg.id
   admin_password           = var.ssp_admin_password
   audit_password           = var.ssp_audit_password
