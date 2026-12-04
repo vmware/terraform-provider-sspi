@@ -42,7 +42,7 @@ func TestBuildTLSConfig_PinnedCertificate(t *testing.T) {
 		c := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg}}
 		r, err := c.Get(srv.URL)
 		if err == nil {
-			r.Body.Close()
+			_ = r.Body.Close()
 		}
 		return err
 	}
