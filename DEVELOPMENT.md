@@ -123,27 +123,76 @@ Acceptance tests require network access to a live **SSPI Appliance**.
 export SSPI_HOST="https://172.16.111.4"
 export SSPI_USERNAME="admin"
 export SSPI_PASSWORD="your-sspi-password"
-export SSPI_INSECURE="true"
+# Trust the appliance's CA (or its self-signed certificate), PEM encoded:
+export SSPI_CA_CERT_FILE="/path/to/sspi-ca.pem"
 ```
 
-### 2. Testbed Resource ID Overrides
+To skip TLS verification on a throwaway lab instead, set `SSPI_INSECURE="true"`
+and leave `SSPI_CA_CERT_FILE` unset (the two cannot be combined). This exposes
+the credentials to man-in-the-middle attacks, so prefer the CA file.
+`SSPI_ENDPOINT` is accepted as an alias for `SSPI_HOST`.
 
-Acceptance tests for existing platform resources (data sources) attempt to look
-up live objects. If your testbed contains pre-provisioned bundles, platforms, or
-vCenter providers, override the default IDs using environment variables:
+### 2. Test Inputs (`SSP_TEST_*`)
 
-```shell
-# Bundle ID existing on SSPI Depot (/sspi/bundles)
-export SSP_TEST_BUNDLE_ID="6b4c85e8-930c-416f-a6da-0e25a96cf131"
+These variables describe the lab the tests run against. A test whose required
+variables are unset **skips** and names the missing one (see "What Happens If
+Nothing Is Configured" below). Secrets, IP pools, FQDNs and names have no
+default because they are secret or would collide with other objects in the lab.
+Placement and networking values default to a lab snapshot in
+`internal/provider/resource_provider_platform_acc_test.go`; those IDs go stale,
+so a `404` usually means you need to override them.
 
-# Deployed Platform ID existing on SSPI (/sspi/platforms)
-export SSP_TEST_PLATFORM_ID="69a6df45-4fad-4acb-a6bc-040ce5668c90"
+#### Destructive opt-in switches
 
-# Registered vCenter Provider details existing on SSPI (/sspi/providers)
-export SSP_TEST_VSPHERE_PROVIDER_ID="5912b7ff-88bd-4599-9153-eb1218941ebc"
-export SSP_TEST_VSPHERE_PROVIDER_SERVER="vxlan-vm-111-128.nimbus-tb.nimbus.internal"
-export SSP_TEST_VSPHERE_PROVIDER_USER="ssp-op-712f9b5a@vsphere.local"
-```
+Every switch defaults to **on**, so a plain `TF_ACC=1 make testacc` deletes
+platforms, restores backups and resets passwords on the target appliance.
+Unset or empty means on; set a switch to anything other than `true` (for
+example `false`) to skip those tests on an appliance that must not be touched.
+
+| Variable                              | Default | Effect when on                                                                                     |
+| ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `SSP_TEST_ALLOW_DESTROY_EXISTING`     | true    | Deletes every existing `sspi_platform` and `sspi_vsphere_provider` before the platform tests run   |
+| `SSP_TEST_ALLOW_RESTORE`              | true    | `sspi_installer_restore` rolls the appliance back to a backup                                      |
+| `SSP_TEST_ALLOW_USER_PASSWORD_RESET`  | true    | `sspi_user_password` permanently changes the password of `SSP_TEST_USER_PASSWORD_TARGET`           |
+| `SSP_TEST_ALLOW_ROLE_BINDING`         | true    | Adds the role-binding steps to the identity test (needs `SSP_TEST_ROLE_BINDING_ENTITY`)            |
+
+#### vCenter provider and platform deploy
+
+Needed by `testAccVsphereProviderAndPlatform`, which deploys a real platform
+and can take hours.
+
+| Variable                                                             | Default                                  | Notes                                                |
+| -------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| `SSP_TEST_VSPHERE_SERVER`, `_USER`, `_PASSWORD`, `_CERTIFICATE`      | none (required)                          | vCenter to register                                  |
+| `SSP_TEST_VSPHERE_USER_ALT`, `_PASSWORD_ALT`                         | none (required)                          | Second account, used to update a provider in use     |
+| `SSP_TEST_PLATFORM_DISPLAY_NAME`                                     | none (required)                          | Must not collide with an existing platform           |
+| `SSP_TEST_PLATFORM_NODE_IP_POOL`, `_SERVICE_IP_POOL`                 | none (required)                          | IP ranges, for example `172.16.111.50-172.16.111.60` |
+| `SSP_TEST_PLATFORM_INGRESS_FQDN`, `_KAFKA_FQDN`                      | none (required)                          |                                                      |
+| `SSP_TEST_PLATFORM_ADMIN_PASSWORD`, `_AUDIT_PASSWORD`                | none (required)                          | At least 15 characters, not weak                     |
+| `SSP_TEST_PLATFORM_FORM_FACTOR`                                      | `MEDIUM`                                 |                                                      |
+| `SSP_TEST_PLATFORM_WORKER_COUNT`, `_CONTROLLER_COUNT`                | `2`, `3`                                 |                                                      |
+| `SSP_TEST_PLATFORM_DATACENTER_ID`, `_CLUSTER_ID`                     | `datacenter-3`, `domain-c9`              | vCenter managed-object IDs                           |
+| `SSP_TEST_PLATFORM_CONTENT_DATASTORE_ID`, `_STORAGE_POLICY_ID`       | `datastore-45`, a lab policy UUID        |                                                      |
+| `SSP_TEST_PLATFORM_NETWORK_ID`, `_PORTGROUP_ID`                      | `dvs-47`, `dvportgroup-49`               |                                                      |
+| `SSP_TEST_PLATFORM_DOMAIN`                                           | `nsbucqesystem.test`                     |                                                      |
+| `SSP_TEST_PLATFORM_DNS_SERVER`, `_NTP_SERVER`                        | `172.16.111.1`, `ntp.broadcom.net`       |                                                      |
+| `SSP_TEST_PLATFORM_DEFAULT_GATEWAY`, `_SUBNET`                       | `172.16.111.1`, `172.16.111.1/24`        |                                                      |
+| `SSP_TEST_PLATFORM_BUNDLE_ID`                                        | a lab bundle UUID                        | A bundle already on the appliance                    |
+
+#### Bundles, LDAP, backup and users
+
+| Variable                                                                                | Default                               | Enables                                                         |
+| --------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------- |
+| `SSP_TEST_BUNDLE_URL`                                                                   | none (test skips)                     | `sspi_installer_bundle_remote`                                  |
+| `SSP_TEST_BUNDLE_URL_ALT`                                                               | none (test skips)                     | Replace test for the remote bundle                              |
+| `SSP_TEST_BUNDLE_FILE`                                                                  | none (test skips)                     | `sspi_installer_bundle_local` (a readable file)                 |
+| `SSP_TEST_LDAP_SERVER`, `_DOMAIN`, `_BASE_DN`, `_ADMIN_DN`, `_PASSWORD`, `_CERT_FILE`   | none (test skips)                     | `sspi_ldap_identity_source`; `_ADMIN_DN` is `user@domain`       |
+| `SSP_TEST_LDAP_PORT`                                                                    | `636`                                 |                                                                 |
+| `SSP_TEST_ROLE_BINDING_ENTITY`                                                          | none (steps skip)                     | Existing LDAP user (`user@domain`) for the role-binding steps   |
+| `SSP_TEST_BACKUP_SERVER_ADDRESS`, `_USERNAME`, `_PASSWORD`, `_PASSPHRASE`, `_SSH_PUBLIC_KEY` | none (test skips)               | Backup config, backup and restore (an SFTP server)              |
+| `SSP_TEST_BACKUP_LOCATION`                                                              | `/home/worker`                        | Directory on the SFTP server                                    |
+| `SSP_TEST_USER_PASSWORD_TARGET`                                                         | `audit`                               | Local user whose password is reset; not `SSPI_USERNAME`         |
+| `SSP_TEST_USER_PASSWORD_FIRST`, `_SECOND`                                               | `AccTest-P@ss1-2026!`, `AccTest-P@ss2-2026!` | Passwords set in turn                                    |
 
 ### 3. Executing Acceptance Tests
 
@@ -181,7 +230,7 @@ a pull request.
 export SSPI_HOST="https://<your-testbed>"
 export SSPI_USERNAME="admin"
 export SSPI_PASSWORD="..."
-export SSPI_INSECURE="true"
+export SSPI_CA_CERT_FILE="/path/to/sspi-ca.pem"   # or SSPI_INSECURE="true" on a lab
 make testacc
 ```
 
@@ -197,7 +246,7 @@ feature branch before a PR exists:
 1. Push your branch.
 2. Actions tab → "Acceptance Tests" → **Run workflow** → pick your branch.
 3. Fill in `sspi_host`/`sspi_username`/`sspi_password` (and any `SSP_TEST_*`
-   overrides) in the form.
+   inputs) in the form.
 4. Check the run's summary and log; once it's green, open or update the PR.
 
 This gives you a logged, shareable CI run instead of just local terminal output,
@@ -258,7 +307,7 @@ export NO_PROXY="127.0.0.1,localhost,::1"
 | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dial tcp: lookup <hostname>: no such host`                                                                                         | Using standard `socks5://` scheme causing local DNS lookup for internal domain names (e.g. `.nimbus.internal`). | Change proxy protocol scheme to `socks5h://` (e.g., `ALL_PROXY="socks5h://127.0.0.1:9999"`). The `h` suffix forces DNS resolution via the remote SOCKS proxy.                                       |
 | `socks connect tcp 127.0.0.1:9999->127.0.0.1:XXXXX: dial tcp ... connection refused`                                                | `ALL_PROXY` environment variable routing local `httptest.Server` unit test calls into the SOCKS proxy.          | Ensure `export NO_PROXY="127.0.0.1,localhost"` is set. The provider client automatically disables proxying for `127.0.0.1` and `localhost` targets.                                                 |
-| `Unexpected response status code: 404` in `TestAccBundleDataSource`, `TestAccPlatformResource`, or `TestAccVsphereProviderResource` | Hardcoded fallback UUIDs in the test suite do not exist on the current live testbed snapshot.                   | Query the live SSPI appliance API (`/sspi/bundles`, `/sspi/platforms`, `/sspi/providers`) using `curl` and export `SSP_TEST_BUNDLE_ID`, `SSP_TEST_PLATFORM_ID`, and `SSP_TEST_VSPHERE_PROVIDER_ID`. |
+| `Unexpected response status code: 404` in `TestAccPlatformResource` or `TestAccVsphereProviderResource`                              | Lab default IDs in `resource_provider_platform_acc_test.go` (datacenter, cluster, datastore, network, bundle) do not exist on this testbed. | Query the appliance API (`/sspi/bundles`, `/sspi/platforms`, `/sspi/providers`) and vCenter with `curl`, then export the matching `SSP_TEST_PLATFORM_*` values (for example `SSP_TEST_PLATFORM_BUNDLE_ID`). |
 | `ssh: connect to host ... port 22: Operation timed out`                                                                             | Jump host IP or port 22 is blocked by local firewall or VPN routing.                                            | Verify network route to jump host and ensure corporate VPN or host route is active.                                                                                                                 |
 
 ---

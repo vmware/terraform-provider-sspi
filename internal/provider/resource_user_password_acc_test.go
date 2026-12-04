@@ -45,7 +45,7 @@ func userPasswordEnvOrDefault(name, def string) string {
 // provider cannot revert a password on destroy, and the appliance has no
 // user-creation API, so the target must be an existing non-critical local
 // user (default "audit", the Auditor account). The test:
-//   - refuses to run unless SSP_TEST_ALLOW_USER_PASSWORD_RESET=true,
+//   - is skipped if SSP_TEST_ALLOW_USER_PASSWORD_RESET is set to a non-true value,
 //   - refuses to target the account the provider itself authenticates as
 //     (SSPI_USERNAME), since resetting it would break the provider's own
 //     credentials mid-test,
@@ -68,8 +68,8 @@ func testAccUserPasswordResource_AdminReset(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
-			if os.Getenv(userPasswordAllowEnvVar) != "true" {
-				t.Skipf("%s must be set to \"true\" to run this test: it permanently changes the password of local user %q on the target SSPI appliance",
+			if !testAccOptIn(userPasswordAllowEnvVar) {
+				t.Skipf("%s is set to a value other than \"true\", so this test is off: it permanently changes the password of local user %q on the target SSPI appliance",
 					userPasswordAllowEnvVar, target)
 			}
 			if strings.EqualFold(target, os.Getenv("SSPI_USERNAME")) {

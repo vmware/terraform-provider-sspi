@@ -6,8 +6,8 @@ name: Acceptance Tests
 #
 # Two ways to run it:
 #   1. On demand (workflow_dispatch): type the testbed details into the "Run workflow" form --
-#      host, credentials, optional object-ID overrides. Nothing needs to be pre-configured as a
-#      secret for this path; it's meant for "I have a testbed right now, point the suite at it."
+#      host and credentials; every SSP_TEST_* lab input comes from repository
+#      secrets/variables (see below). The SSP_TEST_* inputs are optional: tests whose inputs are unset skip; it's meant for "I have a testbed right now, point the suite at it."
 #   2. On a schedule (weekly cron): no inputs are available for a scheduled run, so it falls back
 #      to repo/environment secrets of the same names (SSPI_HOST, SSPI_USERNAME, ...). Only wire
 #      those up once you have a long-lived testbed worth testing against every week.
@@ -41,26 +41,6 @@ on:
         type: boolean
         required: false
         default: true
-      bundle_id:
-        description: 'SSP_TEST_BUNDLE_ID override (optional)'
-        required: false
-        default: ''
-      platform_id:
-        description: 'SSP_TEST_PLATFORM_ID override (optional)'
-        required: false
-        default: ''
-      vsphere_provider_id:
-        description: 'SSP_TEST_VSPHERE_PROVIDER_ID override (optional)'
-        required: false
-        default: ''
-      vsphere_provider_server:
-        description: 'SSP_TEST_VSPHERE_PROVIDER_SERVER override (optional)'
-        required: false
-        default: ''
-      vsphere_provider_user:
-        description: 'SSP_TEST_VSPHERE_PROVIDER_USER override (optional)'
-        required: false
-        default: ''
       jumphost_host:
         description: 'SOCKS5 jump host (optional -- leave blank if the testbed is directly reachable)'
         required: false
@@ -116,11 +96,61 @@ jobs:
           SSPI_USERNAME: ${{ inputs.sspi_username || secrets.SSPI_USERNAME }}
           SSPI_PASSWORD: ${{ inputs.sspi_password || secrets.SSPI_PASSWORD }}
           SSPI_INSECURE: ${{ (github.event_name == 'workflow_dispatch' && inputs.sspi_insecure) || 'true' }}
-          SSP_TEST_BUNDLE_ID: ${{ inputs.bundle_id || secrets.SSP_TEST_BUNDLE_ID }}
-          SSP_TEST_PLATFORM_ID: ${{ inputs.platform_id || secrets.SSP_TEST_PLATFORM_ID }}
-          SSP_TEST_VSPHERE_PROVIDER_ID: ${{ inputs.vsphere_provider_id || secrets.SSP_TEST_VSPHERE_PROVIDER_ID }}
-          SSP_TEST_VSPHERE_PROVIDER_SERVER: ${{ inputs.vsphere_provider_server || secrets.SSP_TEST_VSPHERE_PROVIDER_SERVER }}
-          SSP_TEST_VSPHERE_PROVIDER_USER: ${{ inputs.vsphere_provider_user || secrets.SSP_TEST_VSPHERE_PROVIDER_USER }}
+          # Lab inputs for the SSP_TEST_* tests (see DEVELOPMENT.md). Unset values arrive as empty
+          # strings, which the tests treat as unset: defaults apply, or the test skips.
+          # The ALLOW_* switches default to on; set the repository variable to false to turn one off.
+          SSP_TEST_VSPHERE_PASSWORD: ${{ secrets.SSP_TEST_VSPHERE_PASSWORD }}
+          SSP_TEST_VSPHERE_PASSWORD_ALT: ${{ secrets.SSP_TEST_VSPHERE_PASSWORD_ALT }}
+          SSP_TEST_VSPHERE_CERTIFICATE: ${{ secrets.SSP_TEST_VSPHERE_CERTIFICATE }}
+          SSP_TEST_PLATFORM_ADMIN_PASSWORD: ${{ secrets.SSP_TEST_PLATFORM_ADMIN_PASSWORD }}
+          SSP_TEST_PLATFORM_AUDIT_PASSWORD: ${{ secrets.SSP_TEST_PLATFORM_AUDIT_PASSWORD }}
+          SSP_TEST_LDAP_PASSWORD: ${{ secrets.SSP_TEST_LDAP_PASSWORD }}
+          SSP_TEST_BACKUP_PASSWORD: ${{ secrets.SSP_TEST_BACKUP_PASSWORD }}
+          SSP_TEST_BACKUP_PASSPHRASE: ${{ secrets.SSP_TEST_BACKUP_PASSPHRASE }}
+          SSP_TEST_BACKUP_SSH_PUBLIC_KEY: ${{ secrets.SSP_TEST_BACKUP_SSH_PUBLIC_KEY }}
+          SSP_TEST_USER_PASSWORD_FIRST: ${{ secrets.SSP_TEST_USER_PASSWORD_FIRST }}
+          SSP_TEST_USER_PASSWORD_SECOND: ${{ secrets.SSP_TEST_USER_PASSWORD_SECOND }}
+          SSP_TEST_BUNDLE_URL: ${{ secrets.SSP_TEST_BUNDLE_URL }}
+          SSP_TEST_BUNDLE_URL_ALT: ${{ secrets.SSP_TEST_BUNDLE_URL_ALT }}
+          SSP_TEST_VSPHERE_SERVER: ${{ vars.SSP_TEST_VSPHERE_SERVER }}
+          SSP_TEST_VSPHERE_USER: ${{ vars.SSP_TEST_VSPHERE_USER }}
+          SSP_TEST_VSPHERE_USER_ALT: ${{ vars.SSP_TEST_VSPHERE_USER_ALT }}
+          SSP_TEST_PLATFORM_DISPLAY_NAME: ${{ vars.SSP_TEST_PLATFORM_DISPLAY_NAME }}
+          SSP_TEST_PLATFORM_FORM_FACTOR: ${{ vars.SSP_TEST_PLATFORM_FORM_FACTOR }}
+          SSP_TEST_PLATFORM_WORKER_COUNT: ${{ vars.SSP_TEST_PLATFORM_WORKER_COUNT }}
+          SSP_TEST_PLATFORM_CONTROLLER_COUNT: ${{ vars.SSP_TEST_PLATFORM_CONTROLLER_COUNT }}
+          SSP_TEST_PLATFORM_DATACENTER_ID: ${{ vars.SSP_TEST_PLATFORM_DATACENTER_ID }}
+          SSP_TEST_PLATFORM_CLUSTER_ID: ${{ vars.SSP_TEST_PLATFORM_CLUSTER_ID }}
+          SSP_TEST_PLATFORM_CONTENT_DATASTORE_ID: ${{ vars.SSP_TEST_PLATFORM_CONTENT_DATASTORE_ID }}
+          SSP_TEST_PLATFORM_STORAGE_POLICY_ID: ${{ vars.SSP_TEST_PLATFORM_STORAGE_POLICY_ID }}
+          SSP_TEST_PLATFORM_DOMAIN: ${{ vars.SSP_TEST_PLATFORM_DOMAIN }}
+          SSP_TEST_PLATFORM_DNS_SERVER: ${{ vars.SSP_TEST_PLATFORM_DNS_SERVER }}
+          SSP_TEST_PLATFORM_NTP_SERVER: ${{ vars.SSP_TEST_PLATFORM_NTP_SERVER }}
+          SSP_TEST_PLATFORM_NETWORK_ID: ${{ vars.SSP_TEST_PLATFORM_NETWORK_ID }}
+          SSP_TEST_PLATFORM_PORTGROUP_ID: ${{ vars.SSP_TEST_PLATFORM_PORTGROUP_ID }}
+          SSP_TEST_PLATFORM_DEFAULT_GATEWAY: ${{ vars.SSP_TEST_PLATFORM_DEFAULT_GATEWAY }}
+          SSP_TEST_PLATFORM_SUBNET: ${{ vars.SSP_TEST_PLATFORM_SUBNET }}
+          SSP_TEST_PLATFORM_NODE_IP_POOL: ${{ vars.SSP_TEST_PLATFORM_NODE_IP_POOL }}
+          SSP_TEST_PLATFORM_SERVICE_IP_POOL: ${{ vars.SSP_TEST_PLATFORM_SERVICE_IP_POOL }}
+          SSP_TEST_PLATFORM_INGRESS_FQDN: ${{ vars.SSP_TEST_PLATFORM_INGRESS_FQDN }}
+          SSP_TEST_PLATFORM_KAFKA_FQDN: ${{ vars.SSP_TEST_PLATFORM_KAFKA_FQDN }}
+          SSP_TEST_PLATFORM_BUNDLE_ID: ${{ vars.SSP_TEST_PLATFORM_BUNDLE_ID }}
+          SSP_TEST_BUNDLE_FILE: ${{ vars.SSP_TEST_BUNDLE_FILE }}
+          SSP_TEST_LDAP_SERVER: ${{ vars.SSP_TEST_LDAP_SERVER }}
+          SSP_TEST_LDAP_PORT: ${{ vars.SSP_TEST_LDAP_PORT }}
+          SSP_TEST_LDAP_DOMAIN: ${{ vars.SSP_TEST_LDAP_DOMAIN }}
+          SSP_TEST_LDAP_BASE_DN: ${{ vars.SSP_TEST_LDAP_BASE_DN }}
+          SSP_TEST_LDAP_ADMIN_DN: ${{ vars.SSP_TEST_LDAP_ADMIN_DN }}
+          SSP_TEST_LDAP_CERT_FILE: ${{ vars.SSP_TEST_LDAP_CERT_FILE }}
+          SSP_TEST_ROLE_BINDING_ENTITY: ${{ vars.SSP_TEST_ROLE_BINDING_ENTITY }}
+          SSP_TEST_BACKUP_SERVER_ADDRESS: ${{ vars.SSP_TEST_BACKUP_SERVER_ADDRESS }}
+          SSP_TEST_BACKUP_USERNAME: ${{ vars.SSP_TEST_BACKUP_USERNAME }}
+          SSP_TEST_BACKUP_LOCATION: ${{ vars.SSP_TEST_BACKUP_LOCATION }}
+          SSP_TEST_USER_PASSWORD_TARGET: ${{ vars.SSP_TEST_USER_PASSWORD_TARGET }}
+          SSP_TEST_ALLOW_DESTROY_EXISTING: ${{ vars.SSP_TEST_ALLOW_DESTROY_EXISTING }}
+          SSP_TEST_ALLOW_RESTORE: ${{ vars.SSP_TEST_ALLOW_RESTORE }}
+          SSP_TEST_ALLOW_USER_PASSWORD_RESET: ${{ vars.SSP_TEST_ALLOW_USER_PASSWORD_RESET }}
+          SSP_TEST_ALLOW_ROLE_BINDING: ${{ vars.SSP_TEST_ALLOW_ROLE_BINDING }}
           ALL_PROXY: ${{ steps.testbed.outputs.jumphost_host != '' && 'socks5h://127.0.0.1:9999' || '' }}
           HTTPS_PROXY: ${{ steps.testbed.outputs.jumphost_host != '' && 'socks5h://127.0.0.1:9999' || '' }}
           NO_PROXY: '127.0.0.1,localhost,::1'

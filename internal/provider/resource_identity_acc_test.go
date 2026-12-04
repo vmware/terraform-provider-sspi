@@ -20,13 +20,13 @@ import (
 //	          binding depends_on the source). The appliance refuses to delete
 //	          an identity source while remote users are still bound to it.
 //
-// The binding steps only run with SSP_TEST_ALLOW_ROLE_BINDING=true and
+// The binding steps run unless SSP_TEST_ALLOW_ROLE_BINDING is set to a non-true value, and
 // SSP_TEST_ROLE_BINDING_ENTITY set to an existing user of the LDAP domain
 // (user@domain, for example User1@idfw.local): on some appliance builds (seen
 // on 5.2.1.0.0.25800116) deleting a remote-user role binding answers 200 but
 // keeps the entry under a new id. CheckDestroy checks the original id, so it
 // cannot see such a leftover, and the source's own delete would then be
-// refused. Without the opt-in only the LDAP steps run.
+// refused. With the switch off only the LDAP steps run.
 //
 // The appliance must not already have an LDAP identity source for the same
 // domain. The LDAP server must be reachable and resolvable from the appliance
@@ -34,7 +34,7 @@ import (
 func testAccLdapAndRoleBinding(t *testing.T) {
 	cfg := ldapAccConfigFromEnv(t)
 	entity := os.Getenv(roleBindingAccEntityEnvVar)
-	withBinding := os.Getenv(roleBindingAccAllowEnvVar) == "true" && entity != ""
+	withBinding := testAccOptIn(roleBindingAccAllowEnvVar) && entity != ""
 	ldapRes := "sspi_ldap_identity_source.test"
 	bindRes := "sspi_role_binding.test"
 

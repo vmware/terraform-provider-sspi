@@ -20,7 +20,7 @@ test: fmtcheck
 	go test ./... -v -count=1 -parallel=4
 
 testacc: fmtcheck
-	GO111MODULE=on TF_ACC=1 go test ./... -v -count=1 -parallel=4 -timeout 360m $(TESTARGS)
+	GO111MODULE=on TF_ACC=1 go test ./... -v -count=1 -parallel=4 -timeout 360m -run '^TestAcc' $(TESTARGS)
 
 vet:
 	@echo "go vet ."
@@ -41,7 +41,7 @@ errcheck:
 	@sh -c "'$(CURDIR)/scripts/errcheck.sh'"
 
 test-unit:
-	go test -v ./internal/... -tags=unittest -count=1
+	go test -v ./internal/... -tags=unittest -skip '^TestAcc' -count=1
 
 generate:
 	go generate ./...
