@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 
@@ -21,10 +22,8 @@ func testCheckStateHasNoSecrets(secrets ...string) resource.TestCheckFunc {
 		for _, m := range s.Modules {
 			for addr, rs := range m.Resources {
 				for k, v := range rs.Primary.Attributes {
-					for _, secret := range secrets {
-						if v == secret {
-							return fmt.Errorf("secret found in state: %s attribute %q", addr, k)
-						}
+					if slices.Contains(secrets, v) {
+						return fmt.Errorf("secret found in state: %s attribute %q", addr, k)
 					}
 				}
 			}
