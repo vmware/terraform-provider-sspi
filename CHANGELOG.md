@@ -1,10 +1,15 @@
-# Changelog
+# Release History
 
-All notable changes to the `terraform-provider-sspi` project will be documented in this file.
+## v1.0.0
 
-## 1.0.0 (Unreleased)
+> Release Date: 2026-12-17
 
-- Initial release of the Terraform Provider for SSPI, split out from the unified
-  `terraform-provider-ssp` codebase (see the
-  [FSDD](https://github.com/vmware/terraform-provider-ssp/blob/main/FSDD.md) for the
-  architecture decision and migration details).
+Initial release of the Terraform Provider for VMware Security Services Platform Installer (SSPI).
+
+Learn more:
+
+* Read the provider [documentation][provider-documentation].
+* Join the community [discussions][provider-discussions].
+
+[provider-discussions]: https://github.com/vmware/terraform-provider-sspi/discussions
+[provider-documentation]: https://registry.terraform.io/providers/vmware/sspi/latest/docs

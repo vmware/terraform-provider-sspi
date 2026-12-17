@@ -18,7 +18,7 @@ Learn more:
 
   For general information about Terraform, visit [HashiCorp Developer][terraform-install] and [the project][terraform-github] on GitHub.
 
-- [Go 1.26.11][golang-install]
+- [Go 1.26.12][golang-install]
 
   Required, if building the provider.
 
